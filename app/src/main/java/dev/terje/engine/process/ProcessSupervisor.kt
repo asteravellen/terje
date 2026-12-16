@@ -7,6 +7,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class ProcessSnapshot(
     val id: String,
@@ -15,16 +16,24 @@ data class ProcessSnapshot(
     val output: String
 )
 
+/**
+ * Owns child processes and their output collectors.
+ *
+ * Call close() when the owning runtime/service is destroyed. The supervisor is
+ * deliberately bounded: it limits both concurrent children and retained history.
+ */
 class ProcessSupervisor(
     private val maxConcurrentProcesses: Int = 8,
     private val maxTrackedProcesses: Int = 64
-) {
+) : AutoCloseable {
     init {
         require(maxConcurrentProcesses > 0)
         require(maxTrackedProcesses >= maxConcurrentProcesses)
     }
 
     private val startLock = Any()
+    private val closed = AtomicBoolean(false)
+
     private data class Running(
         val process: Process,
         val output: BoundedOutput,
@@ -32,9 +41,12 @@ class ProcessSupervisor(
     )
 
     private val processes = ConcurrentHashMap<String, Running>()
-    private val ioExecutor = Executors.newCachedThreadPool()
+    private val ioExecutor = Executors.newCachedThreadPool { task ->
+        Thread(task, "terje-process-io").apply { isDaemon = true }
+    }
 
     fun start(spec: LongRunningProcessSpec): String = synchronized(startLock) {
+        check(!closed.get()) { "Process supervisor is closed" }
         require(spec.workingDirectory.isDirectory) { "Working directory does not exist" }
         val activeCount = processes.values.count { it.process.isAlive }
         require(activeCount < maxConcurrentProcesses) {
@@ -48,20 +60,24 @@ class ProcessSupervisor(
         require(processes.size < maxTrackedProcesses) {
             "TERJE process history is full; stop and forget completed processes before starting another"
         }
+
         val builder = ProcessBuilder(listOf(spec.executable) + spec.arguments)
             .directory(spec.workingDirectory)
         builder.environment().clear()
         builder.environment().putAll(spec.environment)
         val process = builder.start()
         val id = UUID.randomUUID().toString()
-        val output = BoundedOutput(spec.outputLimitBytes)
-        val running = Running(process, output)
+        val running = Running(process, BoundedOutput(spec.outputLimitBytes))
         processes[id] = running
 
-        ioExecutor.execute { output.collect(process.inputStream, "[stdout] ") }
-        ioExecutor.execute { output.collect(process.errorStream, "[stderr] ") }
-        ioExecutor.execute {
-            running.exitCode = process.waitFor()
+        try {
+            ioExecutor.execute { running.output.collect(process.inputStream, "[stdout] ") }
+            ioExecutor.execute { running.output.collect(process.errorStream, "[stderr] ") }
+            ioExecutor.execute { running.exitCode = process.waitFor() }
+        } catch (failure: RuntimeException) {
+            process.destroyForcibly()
+            processes.remove(id)
+            throw failure
         }
         id
     }
@@ -72,6 +88,7 @@ class ProcessSupervisor(
     }
 
     fun stop(id: String, graceMillis: Long = 2_000): Boolean {
+        require(graceMillis >= 0) { "Grace period cannot be negative" }
         val running = processes[id] ?: return false
         if (running.process.isAlive) {
             running.process.destroy()
@@ -89,6 +106,25 @@ class ProcessSupervisor(
         processes.remove(id, running)
     }
 
+    override fun close() {
+        synchronized(startLock) {
+            if (!closed.compareAndSet(false, true)) return
+            processes.values.forEach { running ->
+                if (running.process.isAlive) running.process.destroy()
+            }
+            processes.values.forEach { running ->
+                if (running.process.isAlive && !running.process.waitFor(500, TimeUnit.MILLISECONDS)) {
+                    running.process.destroyForcibly()
+                    running.process.waitFor(500, TimeUnit.MILLISECONDS)
+                }
+            }
+            ioExecutor.shutdown()
+            if (!ioExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
+                ioExecutor.shutdownNow()
+            }
+        }
+    }
+
     private class BoundedOutput(private val limit: Long) {
         private val buffer = ByteArrayOutputStream()
         @Volatile private var truncated = false
@@ -96,10 +132,10 @@ class ProcessSupervisor(
         fun collect(input: java.io.InputStream, prefix: String) {
             input.buffered().use { stream ->
                 val bytes = ByteArray(8192)
+                val prefixBytes = prefix.toByteArray(StandardCharsets.UTF_8)
                 while (true) {
                     val count = stream.read(bytes)
                     if (count < 0) break
-                    val prefixBytes = prefix.toByteArray(StandardCharsets.UTF_8)
                     synchronized(buffer) {
                         val remaining = (limit - buffer.size()).coerceAtLeast(0).toInt()
                         if (remaining > 0) {
@@ -118,7 +154,8 @@ class ProcessSupervisor(
         }
 
         fun text(): String = synchronized(buffer) {
-            buffer.toString(StandardCharsets.UTF_8.name()) + if (truncated) "\n[output truncated]" else ""
+            buffer.toString(StandardCharsets.UTF_8.name()) +
+                if (truncated) "\n[output truncated]" else ""
         }
     }
 }
