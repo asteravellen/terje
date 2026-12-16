@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Card
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.terje.ui.projects.ProjectsScreen
 
 private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -38,6 +40,7 @@ private data class Destination(val label: String, val icon: androidx.compose.ui.
 fun TerjeApp() {
     val destinations = listOf(
         Destination("Workspace", Icons.Rounded.Code),
+        Destination("Projects", Icons.Rounded.FolderOpen),
         Destination("Terminal", Icons.Rounded.Terminal),
         Destination("Settings", Icons.Rounded.Tune)
     )
@@ -84,7 +87,8 @@ fun TerjeApp() {
 
             when (selected) {
                 0 -> WorkspaceHome()
-                1 -> TerminalHome()
+                1 -> ProjectsScreen()
+                2 -> TerminalHome()
                 else -> SettingsHome()
             }
         }
@@ -96,7 +100,7 @@ private fun WorkspaceHome() {
     Text("Workspace", style = MaterialTheme.typography.titleLarge)
     StatusCard("Linux environment", "Not installed", "Bootstrap integration is not implemented yet.")
     StatusCard("AI providers", "Not connected", "Provider adapters and secure key storage are planned.")
-    StatusCard("Projects", "Ready for integration", "Project import and stack detection are not implemented yet.")
+    StatusCard("Project workspace", "ZIP import available", "Import archives into app-private storage and detect common project stacks.")
 }
 
 @Composable
