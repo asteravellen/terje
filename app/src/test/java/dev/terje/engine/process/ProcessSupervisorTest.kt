@@ -1,15 +1,15 @@
 package dev.terje.engine.process
 
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.nio.file.Files
 
 class ProcessSupervisorTest {
     @Test fun capturesProcessOutputAndExitCode() {
         val root = Files.createTempDirectory("terje-process").toFile()
+        val supervisor = ProcessSupervisor()
         try {
-            val supervisor = ProcessSupervisor()
             val id = supervisor.start(
                 LongRunningProcessSpec(
                     executable = "/bin/sh",
@@ -27,8 +27,12 @@ class ProcessSupervisorTest {
             assertTrue(snapshot?.running == false)
             assertTrue(snapshot?.exitCode == 7)
             assertTrue(snapshot?.output?.contains("terje") == true)
-        } finally { root.deleteRecursively() }
+        } finally {
+            supervisor.close()
+            root.deleteRecursively()
+        }
     }
+
     @Test fun rejectsInvalidEnvironmentAndNulArguments() {
         val root = Files.createTempDirectory("terje-process").toFile()
         try {
@@ -47,7 +51,9 @@ class ProcessSupervisorTest {
                     workingDirectory = root
                 )
             }
-        } finally { root.deleteRecursively() }
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test fun enforcesConcurrentProcessLimit() {
@@ -73,7 +79,37 @@ class ProcessSupervisorTest {
                 )
             }
             assertTrue(supervisor.stop(id, 100))
-        } finally { root.deleteRecursively() }
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                supervisor.stop(id, -1)
+            }
+        } finally {
+            supervisor.close()
+            root.deleteRecursively()
+        }
     }
 
+    @Test fun closeStopsChildrenAndRejectsNewProcesses() {
+        val root = Files.createTempDirectory("terje-process").toFile()
+        val supervisor = ProcessSupervisor()
+        try {
+            val id = supervisor.start(
+                LongRunningProcessSpec(
+                    executable = "/bin/sleep",
+                    arguments = listOf("10"),
+                    workingDirectory = root,
+                    environment = mapOf("PATH" to "/bin:/usr/bin")
+                )
+            )
+            supervisor.close()
+            assertTrue(supervisor.snapshot(id)?.running == false)
+            assertTrue(runCatching {
+                supervisor.start(
+                    LongRunningProcessSpec("/bin/true", emptyList(), root)
+                )
+            }.isFailure)
+        } finally {
+            supervisor.close()
+            root.deleteRecursively()
+        }
+    }
 }
