@@ -94,7 +94,8 @@ class SafeTarExtractor(
     private fun safePath(raw: String): Path {
         var name = raw
         while (name.startsWith("./")) name = name.removePrefix("./")
-        if (name.isBlank() || name.startsWith("/") || Regex("^[A-Za-z]:").containsMatchIn(name)) {
+        if (name.isEmpty() || name == ".") return Paths.get("")
+        if (name.startsWith("/") || Regex("^[A-Za-z]:").containsMatchIn(name)) {
             throw IOException("Invalid tar entry path")
         }
         if (name.split('/').any { it == ".." }) throw IOException("Tar path traversal rejected")
