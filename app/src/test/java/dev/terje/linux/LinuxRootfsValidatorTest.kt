@@ -2,15 +2,25 @@ package dev.terje.linux
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Paths
 
 class LinuxRootfsValidatorTest {
     @Test fun acceptsCompleteExecutableRootfs() {
         val root = createRootfs()
         try {
+            assertNull(LinuxRootfsValidator.validate(root))
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun acceptsAbsoluteSymlinkResolvedInsideGuestRoot() {
+        val root = createRootfs()
+        try {
+            File(root, "bin/sh").delete()
+            File(root, "bin/busybox").apply { writeText("#!/bin/sh\n"); setExecutable(true) }
+            Files.createSymbolicLink(File(root, "bin/sh").toPath(), Paths.get("/bin/busybox"))
             assertNull(LinuxRootfsValidator.validate(root))
         } finally { root.deleteRecursively() }
     }
@@ -26,21 +36,16 @@ class LinuxRootfsValidatorTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun rejectsExecutableEscapingRootfs() {
+    @Test fun rejectsAbsoluteSymlinkWhoseGuestTargetIsMissing() {
         val root = createRootfs()
-        val outside = File.createTempFile("terje-outside", ".sh")
         try {
-            outside.setExecutable(true)
             File(root, "bin/sh").delete()
-            Files.createSymbolicLink(File(root, "bin/sh").toPath(), outside.toPath())
+            Files.createSymbolicLink(File(root, "bin/sh").toPath(), Paths.get("/system/bin/sh"))
             assertEquals(
-                "Linux executable escapes its root filesystem: bin/sh",
+                "Linux root filesystem is incomplete: bin/sh is missing or not executable",
                 LinuxRootfsValidator.validate(root)
             )
-        } finally {
-            root.deleteRecursively()
-            outside.delete()
-        }
+        } finally { root.deleteRecursively() }
     }
 
     private fun createRootfs(): File {
