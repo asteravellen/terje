@@ -29,7 +29,7 @@ class BootstrapCatalog(
                 throw IOException("Unexpected Alpine checksum host")
             }
             val text = response.body?.string().orEmpty().trim()
-            val checksum = text.substringBefore(Regex("\\s+"))
+            val checksum = text.split(Regex("\\s+")).firstOrNull().orEmpty()
             if (!checksum.matches(Regex("^[a-fA-F0-9]{64}$"))) {
                 throw IOException("Alpine checksum response is malformed")
             }
