@@ -107,8 +107,9 @@ class WorkspaceFileService(
         require(lexical.startsWith(root.toPath()) && lexical != root.toPath()) {
             "Cannot delete workspace root or escape the workspace"
         }
-        val parent = lexical.parent?.toFile()?.canonicalFile
-            ?: throw IOException("Invalid workspace entry")
+        val parentPath = lexical.parent ?: throw IOException("Invalid workspace entry")
+        rejectSymlinkComponents(parentPath)
+        val parent = parentPath.toFile().canonicalFile
         require(isInsideRoot(parent)) { "Parent directory escapes workspace" }
         val target = lexical.toFile()
         if (Files.isSymbolicLink(lexical)) {
@@ -126,11 +127,25 @@ class WorkspaceFileService(
         require(!relativePath.startsWith("/") && !relativePath.split('/', '\\').contains("..")) {
             "Path must remain inside the workspace"
         }
-        val resolved = File(root, relativePath).canonicalFile
+        val lexical = root.toPath().resolve(relativePath).normalize()
+        require(lexical.startsWith(root.toPath())) { "Path escapes workspace root" }
+        rejectSymlinkComponents(lexical)
+        val resolved = lexical.toFile().canonicalFile
         require(isInsideRoot(resolved)) { "Path escapes workspace root" }
         return resolved
     }
 
-    private fun isInsideRoot(file: File): Boolean =
+    private fun rejectSymlinkComponents(path: java.nio.file.Path) {
+        val relative = root.toPath().relativize(path.normalize())
+        var current = root.toPath()
+        for (part in relative) {
+            current = current.resolve(part)
+            require(!Files.isSymbolicLink(current)) {
+                "Symbolic links are not allowed in workspace paths"
+            }
+        }
+    }
+
+    private fun isInsideRoot(file: File) =
         file == root || file.path.startsWith(root.path + File.separator)
 }
