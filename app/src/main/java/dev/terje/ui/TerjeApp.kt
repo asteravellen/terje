@@ -42,6 +42,7 @@ import dev.terje.linux.LinuxBootstrapManager
 import dev.terje.ui.terminal.TerminalPane
 import dev.terje.ui.projects.ProjectsScreen
 import dev.terje.ui.ai.ProvidersScreen
+import dev.terje.ui.runtimes.LanguageCatalogScreen
 import java.util.concurrent.Executors
 
 private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -57,7 +58,8 @@ fun TerjeApp() {
         Destination("Workspace", Icons.Rounded.Code),
         Destination("Projects", Icons.Rounded.FolderOpen),
         Destination("Terminal", Icons.Rounded.Terminal),
-        Destination("Settings", Icons.Rounded.Tune)
+        Destination("Settings", Icons.Rounded.Tune),
+        Destination("Languages", Icons.Rounded.Code)
     )
     var selected by rememberSaveable { mutableIntStateOf(0) }
 
@@ -104,7 +106,8 @@ fun TerjeApp() {
                 0 -> WorkspaceHome(bootstrapManager, terminalController)
                 1 -> ProjectsScreen()
                 2 -> TerminalHome(terminalController)
-                else -> SettingsHome()
+                3 -> SettingsHome()
+                else -> LanguageCatalogScreen()
             }
         }
     }
