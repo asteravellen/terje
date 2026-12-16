@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.terje.ai.provider.ChatMessage
 import dev.terje.ai.provider.ChatRequest
-import dev.terje.ai.provider.OpenAiCompatibleProvider
+import dev.terje.ai.provider.ConfiguredProviderFactory
 import dev.terje.ai.provider.ProviderCatalog
 import dev.terje.ai.provider.ProviderProtocol
 import dev.terje.ai.provider.ProviderSettingsStore
@@ -52,10 +52,7 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
 
     val selected = configured.firstOrNull { it.id == selectedId }
     val descriptor = selected?.let { config -> ProviderCatalog.providers.firstOrNull { it.id == config.id } }
-    val supported = descriptor?.protocol in setOf(
-        ProviderProtocol.OPENAI_CHAT_COMPLETIONS,
-        ProviderProtocol.LOCAL_OPENAI_COMPATIBLE
-    )
+    val supported = descriptor != null
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -127,9 +124,9 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
             }
             if (descriptor != null && !supported) {
                 Text(
-                    "This provider uses ${descriptor.protocol.name}. Its adapter is not implemented yet; choose an OpenAI-compatible provider.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    "Provider protocol: ${descriptor.protocol.name.replace('_', ' ')}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
