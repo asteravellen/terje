@@ -2,6 +2,7 @@ package dev.terje.workspace.files
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 data class WorkspaceEntry(
     val name: String,
@@ -22,11 +23,16 @@ class WorkspaceFileService(
     fun list(relativePath: String = ""): List<WorkspaceEntry> {
         val directory = resolve(relativePath)
         require(directory.isDirectory) { "Path is not a directory" }
-        return directory.listFiles()?.sortedWith(compareBy<File> { !it.isDirectory }.thenBy { it.name.lowercase() })
-            ?.map { file ->
-                WorkspaceEntry(file.name, root.toPath().relativize(file.canonicalFile.toPath()).toString(),
-                    file.isDirectory, if (file.isFile) file.length() else 0L)
-            }.orEmpty()
+        return directory.listFiles()?.mapNotNull { file ->
+            val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@mapNotNull null
+            if (canonical != root && !canonical.path.startsWith(root.path + File.separator)) return@mapNotNull null
+            WorkspaceEntry(
+                file.name,
+                root.toPath().relativize(file.toPath()).toString(),
+                Files.isDirectory(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS),
+                if (file.isFile && !Files.isSymbolicLink(file.toPath())) file.length() else 0L
+            )
+        }?.sortedWith(compareBy<WorkspaceEntry> { !it.directory }.thenBy { it.name.lowercase() }).orEmpty()
     }
 
     fun readText(relativePath: String): String {
