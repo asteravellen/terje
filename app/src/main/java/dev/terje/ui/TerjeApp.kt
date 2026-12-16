@@ -25,6 +25,7 @@ import dev.terje.ui.projects.ProjectsScreen
 import dev.terje.ui.runtimes.LanguageCatalogScreen
 import dev.terje.ui.runtimes.RuntimeCatalogScreen
 import dev.terje.ui.terminal.TerminalPane
+import dev.terje.ui.mcp.McpServersScreen
 import java.util.concurrent.Executors
 
 private val bootstrapExecutor = Executors.newSingleThreadExecutor()
@@ -245,7 +246,13 @@ private fun ToolsHome() {
             else OutlinedButton(onClick = { selected = 0 }) { Text("Runtimes") }
             if (selected == 1) Button(onClick = { selected = 1 }) { Text("Languages") }
             else OutlinedButton(onClick = { selected = 1 }) { Text("Languages") }
+            if (selected == 2) Button(onClick = { selected = 2 }) { Text("MCP") }
+            else OutlinedButton(onClick = { selected = 2 }) { Text("MCP") }
         }
-        if (selected == 0) RuntimeCatalogScreen() else LanguageCatalogScreen()
+        when (selected) {
+            0 -> RuntimeCatalogScreen()
+            1 -> LanguageCatalogScreen()
+            else -> McpServersScreen()
+        }
     }
 }

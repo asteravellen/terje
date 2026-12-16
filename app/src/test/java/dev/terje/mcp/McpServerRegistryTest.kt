@@ -49,4 +49,18 @@ class McpServerRegistryTest {
         assertNull(registry.get("local"))
         assertFalse(registry.remove("local"))
     }
+    @Test fun streamableHttpClientRejectsUnsupportedTransports() {
+        val http = McpServerConfig(
+            "http", "HTTP", "https://mcp.example.com/mcp",
+            McpTransport.STREAMABLE_HTTP, enabled = true
+        )
+        assertTrue(runCatching { StreamableHttpMcpClient(http) }.isSuccess)
+
+        val sse = McpServerConfig(
+            "sse", "SSE", "https://mcp.example.com/sse",
+            McpTransport.SSE, enabled = true
+        )
+        assertTrue(runCatching { StreamableHttpMcpClient(sse) }.isFailure)
+    }
+
 }
