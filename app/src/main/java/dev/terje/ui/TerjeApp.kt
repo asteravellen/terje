@@ -44,6 +44,8 @@ import dev.terje.ui.projects.ProjectsScreen
 import java.util.concurrent.Executors
 
 private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private val bootstrapExecutor = Executors.newSingleThreadExecutor()
+private val uiHandler = Handler(Looper.getMainLooper())
 
 @Composable
 fun TerjeApp() {
@@ -114,8 +116,6 @@ private fun WorkspaceHome(
 ) {
     var installing by remember { mutableStateOf(false) }
     var installMessage by remember { mutableStateOf<String?>(null) }
-    val worker = remember { Executors.newSingleThreadExecutor() }
-    val main = remember { Handler(Looper.getMainLooper()) }
 
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -130,9 +130,9 @@ private fun WorkspaceHome(
                     onClick = {
                         installing = true
                         installMessage = "Downloading checksum, verifying archive, and installing Alpine Linux…"
-                        worker.execute {
+                        bootstrapExecutor.execute {
                             val result = runCatching { bootstrapManager.installAlpineArm64() }
-                            main.post {
+                            uiHandler.post {
                                 installing = false
                                 installMessage = result.fold(
                                     { "Linux root filesystem installed at ${it.absolutePath}" },
