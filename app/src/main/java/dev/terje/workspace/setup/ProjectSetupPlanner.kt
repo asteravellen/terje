@@ -17,9 +17,12 @@ class ProjectSetupPlanner {
         )
         ProjectStack.PYTHON -> ProjectSetupPlan(
             stack,
-            listOf("python3", "py3-pip"),
-            listOf(PlannedCommand("Install Python dependencies", "python3", listOf("-m", "pip", "install", "-r", "requirements.txt"))),
-            listOf(PlannedCommand("Run application", "python3", listOf("main.py")))
+            listOf("python3", "py3-pip", "py3-virtualenv"),
+            listOf(
+                PlannedCommand("Create virtual environment", "python3", listOf("-m", "venv", ".venv")),
+                PlannedCommand("Install Python dependencies", ".venv/bin/pip", listOf("install", "-r", "requirements.txt"))
+            ),
+            listOf(PlannedCommand("Run application", ".venv/bin/python", listOf("main.py")))
         )
         ProjectStack.RUST -> ProjectSetupPlan(
             stack,
@@ -50,7 +53,7 @@ class ProjectSetupPlanner {
         )
         ProjectStack.WEB_STATIC -> ProjectSetupPlan(
             stack,
-            emptyList(),
+            listOf("python3"),
             emptyList(),
             listOf(PlannedCommand("Start static preview server", "python3", listOf("-m", "http.server", "3000", "--bind", "127.0.0.1"))),
             3000
