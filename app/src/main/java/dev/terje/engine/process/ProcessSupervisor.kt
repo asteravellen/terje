@@ -15,7 +15,16 @@ data class ProcessSnapshot(
     val output: String
 )
 
-class ProcessSupervisor {
+class ProcessSupervisor(
+    private val maxConcurrentProcesses: Int = 8,
+    private val maxTrackedProcesses: Int = 64
+) {
+    init {
+        require(maxConcurrentProcesses > 0)
+        require(maxTrackedProcesses >= maxConcurrentProcesses)
+    }
+
+    private val startLock = Any()
     private data class Running(
         val process: Process,
         val output: BoundedOutput,
@@ -25,8 +34,20 @@ class ProcessSupervisor {
     private val processes = ConcurrentHashMap<String, Running>()
     private val ioExecutor = Executors.newCachedThreadPool()
 
-    fun start(spec: LongRunningProcessSpec): String {
+    fun start(spec: LongRunningProcessSpec): String = synchronized(startLock) {
         require(spec.workingDirectory.isDirectory) { "Working directory does not exist" }
+        val activeCount = processes.values.count { it.process.isAlive }
+        require(activeCount < maxConcurrentProcesses) {
+            "TERJE process limit reached ($maxConcurrentProcesses concurrent processes)"
+        }
+        if (processes.size >= maxTrackedProcesses) {
+            processes.entries.firstOrNull { !it.value.process.isAlive }?.let {
+                processes.remove(it.key, it.value)
+            }
+        }
+        require(processes.size < maxTrackedProcesses) {
+            "TERJE process history is full; stop and forget completed processes before starting another"
+        }
         val builder = ProcessBuilder(listOf(spec.executable) + spec.arguments)
             .directory(spec.workingDirectory)
         builder.environment().clear()
@@ -42,7 +63,7 @@ class ProcessSupervisor {
         ioExecutor.execute {
             running.exitCode = process.waitFor()
         }
-        return id
+        id
     }
 
     fun snapshot(id: String): ProcessSnapshot? {
