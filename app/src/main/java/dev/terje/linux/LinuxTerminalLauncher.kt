@@ -24,7 +24,7 @@ class LinuxTerminalLauncher(context: Context) {
         val command = ProotCommandBuilder(
             prootExecutable = environment.prootExecutable(),
             rootfs = environment.rootDirectory(),
-            baseEnvironment = environment.environmentVariables(),
+            hostEnvironment = environment.environmentVariables(),
             bindMounts = mounts
         ).build(
             command = listOf("/bin/sh", "-l"),
