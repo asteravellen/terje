@@ -25,6 +25,7 @@ This document distinguishes committed source code from a validated end-user capa
 - Terminal sessions cannot launch the Linux shell until the verified rootfs and PRoot executable are installed.
 - Android foreground service for persistent sessions and process recovery after process death.
 - Runtime installation, package repository selection, runtime version switching, and ABI coverage.
+- Actual compiler/interpreter packaging and verification for the 200-language roadmap; all catalog-only entries remain planned.
 - Full file explorer/editor UI and project-aware editor operations.
 - Project setup screen, review UI, and end-to-end dependency installation against a real rootfs.
 - Provider configuration UI, streaming, model discovery, native Anthropic/Gemini adapters, usage/cost accounting, and fallback.
