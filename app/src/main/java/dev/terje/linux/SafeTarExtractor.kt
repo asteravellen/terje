@@ -21,10 +21,14 @@ class SafeTarExtractor(
     fun extractGzip(archive: File, destination: File): Report {
         require(archive.isFile) { "Rootfs archive is missing" }
         if (!destination.exists() && !destination.mkdirs()) throw IOException("Cannot create rootfs staging directory")
+        if (!destination.isDirectory || destination.list()?.isNotEmpty() == true) {
+            throw IOException("Rootfs staging directory must be empty")
+        }
         val root = destination.toPath().toAbsolutePath().normalize()
         val deferredLinks = mutableListOf<Pair<Path, String>>()
         val deferredHardLinks = mutableListOf<Pair<Path, String>>()
         val seenFiles = mutableSetOf<Path>()
+        val seenEntries = mutableSetOf<Path>()
         var entries = 0
         var expanded = 0L
 
@@ -36,6 +40,7 @@ class SafeTarExtractor(
                     if (entries > maxEntries) throw IOException("Rootfs entry limit exceeded")
                     val relative = safePath(entry.name)
                     if (relative.toString().isEmpty()) continue
+                    if (!seenEntries.add(relative)) throw IOException("Duplicate rootfs path: ${entry.name}")
                     val output = root.resolve(relative).normalize()
                     if (!output.startsWith(root)) throw IOException("Tar entry escapes rootfs")
 

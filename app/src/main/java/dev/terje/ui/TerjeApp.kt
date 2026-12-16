@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -73,7 +74,6 @@ fun TerjeApp() {
                 when (destination) {
                     0 -> TerminalHome(terminal, bootstrap)
                     1 -> ProjectsScreen()
-                    1 -> ProjectsScreen()
                     2 -> if (showProviderSettings) ProvidersScreen(onBack = { showProviderSettings = false }) else AIWorkspaceScreen { showProviderSettings = true }
                     else -> ToolsHome()
                 }
@@ -88,8 +88,14 @@ private fun TerminalHome(controller: LinuxTerminalController, bootstrap: LinuxBo
     var installing by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var aiPanelOpen by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Terminal", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = { aiPanelOpen = true }) { Icon(Icons.Rounded.AutoAwesome, contentDescription = "Open AI assistant") }
+        }
         when (val state = controller.engineState) {
             EngineState.Missing -> {
                 TerminalEmptyState(
@@ -179,6 +185,11 @@ private fun TerminalHome(controller: LinuxTerminalController, bootstrap: LinuxBo
                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                 Text("  Setting up Linux…", style = MaterialTheme.typography.labelSmall)
             }
+        }
+    }
+    if (aiPanelOpen) {
+        ModalBottomSheet(onDismissRequest = { aiPanelOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            AIWorkspaceScreen(onConfigureProviders = { aiPanelOpen = false })
         }
     }
 }
