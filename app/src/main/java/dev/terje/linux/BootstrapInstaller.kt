@@ -10,6 +10,10 @@ class BootstrapInstaller(
     private val tarExtractor: SafeTarExtractor = SafeTarExtractor()
 ) {
     fun install(manifest: BootstrapManifest, archiveFile: File, destinationRoot: File): File {
+        val deviceAbi = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+        require(deviceAbi in manifest.supportedAbis) {
+            "Bootstrap does not support device ABI: $deviceAbi"
+        }
         require(manifest.archiveFormat == ArchiveFormat.TAR_GZIP) {
             "This installer currently supports gzip-compressed tar rootfs archives only"
         }
