@@ -4,32 +4,33 @@ This document distinguishes committed source code from a validated end-user capa
 
 ## Implemented source foundations
 - Android application module, Jetpack Compose entry point, dark theme, and native navigation.
-- Native C++ PTY bridge source, Kotlin JNI wrapper, terminal session manager, and child-process cleanup.
-- Bounded process execution with timeout, output caps, and an explicit child environment.
+- Termux terminal-view/terminal-emulator integration, Kotlin terminal clients, session factory, and terminal pane.
+- Native C++ PTY bridge source retained as an additional low-level implementation path.
+- Bounded process execution with timeout, output caps, and explicit child environment.
+- Long-running process supervision and loopback preview process/readiness lifecycle.
 - App-private project workspace, ZIP import UI, persistent project metadata, ZIP traversal/size guards, and stack detection.
 - Workspace file service with canonical path boundaries, bounded reads/writes, and symlink escape checks.
 - Linux rootfs manifest model, HTTPS bootstrap downloader, SHA-256 verifier, gzip-tar extraction with traversal guards, and transactional installer.
-- PRoot argument builder and APK package-manager command adapter.
+- PRoot argument builder, APK package-manager adapter, and Linux terminal launcher contract.
 - Language runtime catalog and runtime inspection primitive.
+- Project setup planner and approval-gated PRoot command executor.
 - OpenAI-compatible chat-completions adapter, provider registry, and protocol-aware provider catalog metadata.
-- AI planning-only coordinator, tool registry, risk policy, and append-only execution audit log.
+- AI planning-only coordinator, workspace read/list/write tool handlers, tool registry, approval policy, and append-only audit log.
 - MCP server/capability data models.
-- Loopback-only preview endpoint and port probe.
-- Unit tests for project detection, ZIP extraction, tar extraction, bootstrap hashing, workspace file boundaries, tool approval policy, and preview endpoint validation.
+- Unit tests for project detection, ZIP extraction, tar extraction, bootstrap hashing, workspace file boundaries, process supervision, setup planning, tool approval, and preview endpoint validation.
 - GitHub Actions workflow for Android unit tests and debug APK assembly.
 
 ## Not yet a completed end-user capability
 - A reviewed, pinned Linux bootstrap release and a shipped PRoot executable for each supported ABI.
 - Device-verified rootfs installation and first-boot setup.
-- Interactive terminal emulator UI, terminal escape-sequence rendering, job control, and verified PTY behavior on Android devices.
+- Terminal sessions cannot launch the Linux shell until the verified rootfs and PRoot executable are installed.
 - Android foreground service for persistent sessions and process recovery after process death.
 - Runtime installation, package repository selection, runtime version switching, and ABI coverage.
 - Full file explorer/editor UI and project-aware editor operations.
-- Project setup planner that safely installs dependencies and runs stack-specific scripts.
-- Managed local server start/stop/readiness lifecycle and live preview UI.
+- Project setup screen, review UI, and end-to-end dependency installation against a real rootfs.
 - Provider configuration UI, streaming, model discovery, native Anthropic/Gemini adapters, usage/cost accounting, and fallback.
 - MCP transports, initialization, capability discovery, and per-tool consent.
-- Agent execution loop with real tool handlers, approvals, cancellation, and recovery.
+- Agent planning-to-tool loop connected to a live provider, with approval UI, cancellation, and recovery.
 - Physical-device, battery, storage, performance, and long-session stress validation.
 
 A source foundation is not a shipped capability. Do not mark items complete until CI and target-device validation pass.
