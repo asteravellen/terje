@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -25,6 +26,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,12 +38,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import dev.terje.core.model.EngineState
+import dev.terje.engine.terminal.LinuxTerminalController
+import dev.terje.ui.terminal.TerminalPane
 import dev.terje.ui.projects.ProjectsScreen
 
 private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
 @Composable
 fun TerjeApp() {
+    val context = LocalContext.current
+    val terminalController = remember(context) { LinuxTerminalController(context) }
     val destinations = listOf(
         Destination("Workspace", Icons.Rounded.Code),
         Destination("Projects", Icons.Rounded.FolderOpen),
@@ -88,7 +100,7 @@ fun TerjeApp() {
             when (selected) {
                 0 -> WorkspaceHome()
                 1 -> ProjectsScreen()
-                2 -> TerminalHome()
+                2 -> TerminalHome(terminalController)
                 else -> SettingsHome()
             }
         }
@@ -104,21 +116,53 @@ private fun WorkspaceHome() {
 }
 
 @Composable
-private fun TerminalHome() {
-    Text("Terminal", style = MaterialTheme.typography.titleLarge)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+private fun TerminalHome(controller: LinuxTerminalController) {
+    LaunchedEffect(controller) { controller.refresh() }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text("TERJE terminal", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "PTY engine is not connected yet. No shell command is executed by this screen.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Terminal", style = MaterialTheme.typography.titleLarge)
+            if (controller.activeSession == null) {
+                Button(
+                    onClick = {
+                        error = runCatching { controller.start() }.exceptionOrNull()?.message
+                    },
+                    enabled = controller.engineState is EngineState.Ready
+                ) { Text("Start session") }
+            } else {
+                Button(onClick = { controller.stop(); error = null }) { Text("Stop session") }
+            }
+        }
+
+        when (val state = controller.engineState) {
+            EngineState.Missing -> StatusCard(
+                "Linux environment",
+                "Not installed",
+                "The Linux root filesystem has not been installed. TERJE will not launch a fake shell."
             )
+            EngineState.Installing -> StatusCard("Linux environment", "Installing", "The root filesystem installer is running.")
+            is EngineState.Failed -> StatusCard("Linux environment", "Setup incomplete", state.reason)
+            is EngineState.Ready -> Text(
+                "Linux ready · ${state.architecture}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        error?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+
+        controller.activeSession?.let { handle ->
+            TerminalPane(handle, Modifier.weight(1f))
         }
     }
 }
