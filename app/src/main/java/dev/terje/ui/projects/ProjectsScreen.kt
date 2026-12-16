@@ -64,11 +64,12 @@ fun ProjectsScreen() {
                     )?.use { cursor ->
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     }?.substringBeforeLast('.') ?: "Imported project"
-                    temporary = File.createTempFile("terje-project-", ".zip", context.cacheDir)
+                    val archive = File.createTempFile("terje-project-", ".zip", context.cacheDir)
+                    temporary = archive
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        temporary.outputStream().use { output -> input.copyTo(output) }
+                        archive.outputStream().use { output -> input.copyTo(output) }
                     } ?: error("Unable to open selected archive")
-                    val imported = workspace.importZip(temporary, displayName)
+                    val imported = workspace.importZip(archive, displayName)
                     mainHandler.post {
                         projects.add(0, imported)
                         message = "Imported ${imported.name} · ${imported.detectedStack}"
