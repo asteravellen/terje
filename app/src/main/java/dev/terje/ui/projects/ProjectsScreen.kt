@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.terje.core.model.Project
 import dev.terje.ui.editor.ProjectFilesScreen
+import dev.terje.ui.build.ProjectBuildScreen
 import dev.terje.workspace.ProjectWorkspace
 import java.io.File
 import java.util.concurrent.Executors
@@ -47,6 +48,7 @@ fun ProjectsScreen() {
     var importing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var selectedProject by remember { mutableStateOf<Project?>(null) }
+    var projectMode by remember { mutableStateOf("files") }
 
     LaunchedEffect(workspace) {
         projects.clear()
@@ -91,7 +93,8 @@ fun ProjectsScreen() {
     }
 
     selectedProject?.let { project ->
-        ProjectFilesScreen(project = project, onBack = { selectedProject = null })
+        if (projectMode == "build") ProjectBuildScreen(project = project, onBack = { projectMode = "files" })
+        else ProjectFilesScreen(project = project, onBack = { selectedProject = null })
         return
     }
 
@@ -129,7 +132,7 @@ fun ProjectsScreen() {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(projects, key = { it.id }) { project ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedProject = project },
+                        modifier = Modifier.fillMaxWidth().clickable { selectedProject = project; projectMode = "files" },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -144,7 +147,10 @@ fun ProjectsScreen() {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text("Open project →", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Open files", modifier = Modifier.clickable { selectedProject = project; projectMode = "files" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                Text("Build / Run", modifier = Modifier.clickable { selectedProject = project; projectMode = "build" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 }
