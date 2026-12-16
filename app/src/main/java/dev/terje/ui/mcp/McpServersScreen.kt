@@ -51,6 +51,7 @@ fun McpServersScreen() {
     var servers by remember { mutableStateOf(store.all()) }
     var name by remember { mutableStateOf("") }
     var endpoint by remember { mutableStateOf("") }
+    var bearerToken by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var tools by remember { mutableStateOf<List<McpToolBridge.ExposedTool>>(emptyList()) }
@@ -76,7 +77,7 @@ fun McpServersScreen() {
         invocationResult = null
         mcpWorker.execute {
             val result = runCatching {
-                val newClient = StreamableHttpMcpClient(server)
+                val newClient = StreamableHttpMcpClient(server, store.bearerToken(server.id))
                 val newBridge = McpToolBridge(server.id, newClient, auditLog = auditLog)
                 val discovered = newBridge.connectAndDiscover()
                 Triple(newClient, newBridge, discovered)
@@ -154,12 +155,19 @@ fun McpServersScreen() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("MCP servers", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Streamable HTTP is supported. Remote tool calls always require per-invocation approval.",
+            "Streamable HTTP is supported. Optional bearer tokens are encrypted; remote tool calls always require per-invocation approval.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         OutlinedTextField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Server name") }, singleLine = true)
         OutlinedTextField(value = endpoint, onValueChange = { endpoint = it }, modifier = Modifier.fillMaxWidth(), label = { Text("HTTPS endpoint (or loopback HTTP)") }, singleLine = true)
+        OutlinedTextField(
+            value = bearerToken,
+            onValueChange = { bearerToken = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("Bearer token (optional, encrypted)") },
+            singleLine = true
+        )
         Button(
             onClick = {
                 val label = name.trim()
@@ -168,9 +176,11 @@ fun McpServersScreen() {
                 runCatching {
                     val config = McpServerConfig(id, label, url, McpTransport.STREAMABLE_HTTP, enabled = true)
                     store.save(config)
+                    store.saveBearerToken(id, bearerToken)
                     refresh()
                     name = ""
                     endpoint = ""
+                    bearerToken = ""
                     status = "Server profile saved"
                 }.onFailure { status = it.message ?: "Unable to save MCP server" }
             },

@@ -37,7 +37,8 @@ class ProcessSupervisor(
     private data class Running(
         val process: Process,
         val output: BoundedOutput,
-        @Volatile var exitCode: Int? = null
+        @Volatile var exitCode: Int? = null,
+        @Volatile var finalized: Boolean = false
     )
 
     private val processes = ConcurrentHashMap<String, Running>()
@@ -53,7 +54,7 @@ class ProcessSupervisor(
             "TERJE process limit reached ($maxConcurrentProcesses concurrent processes)"
         }
         if (processes.size >= maxTrackedProcesses) {
-            processes.entries.firstOrNull { !it.value.process.isAlive }?.let {
+            processes.entries.firstOrNull { !it.value.process.isAlive && it.value.finalized }?.let {
                 processes.remove(it.key, it.value)
             }
         }
@@ -71,9 +72,20 @@ class ProcessSupervisor(
         processes[id] = running
 
         try {
-            ioExecutor.execute { running.output.collect(process.inputStream, "[stdout] ") }
-            ioExecutor.execute { running.output.collect(process.errorStream, "[stderr] ") }
-            ioExecutor.execute { running.exitCode = process.waitFor() }
+            val stdout = ioExecutor.submit { running.output.collect(process.inputStream, "[stdout] ") }
+            val stderr = ioExecutor.submit { running.output.collect(process.errorStream, "[stderr] ") }
+            ioExecutor.execute {
+                try {
+                    running.exitCode = process.waitFor()
+                    stdout.get()
+                    stderr.get()
+                } finally {
+                    if (!process.isAlive && running.exitCode == null) {
+                        running.exitCode = runCatching { process.exitValue() }.getOrNull()
+                    }
+                    running.finalized = true
+                }
+            }
         } catch (failure: RuntimeException) {
             process.destroyForcibly()
             processes.remove(id)
@@ -84,7 +96,7 @@ class ProcessSupervisor(
 
     fun snapshot(id: String): ProcessSnapshot? {
         val running = processes[id] ?: return null
-        return ProcessSnapshot(id, running.process.isAlive, running.exitCode, running.output.text())
+        return ProcessSnapshot(id, running.process.isAlive || !running.finalized, running.exitCode, running.output.text())
     }
 
     fun stop(id: String, graceMillis: Long = 2_000): Boolean {
@@ -102,7 +114,7 @@ class ProcessSupervisor(
 
     fun forget(id: String) {
         val running = processes[id] ?: return
-        require(!running.process.isAlive) { "Cannot forget a running process" }
+        require(!running.process.isAlive && running.finalized) { "Cannot forget a running process before output is finalized" }
         processes.remove(id, running)
     }
 
