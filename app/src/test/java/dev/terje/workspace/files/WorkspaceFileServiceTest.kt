@@ -1,6 +1,8 @@
 package dev.terje.workspace.files
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
@@ -13,6 +15,28 @@ class WorkspaceFileServiceTest {
             val service = WorkspaceFileService(root)
             service.writeText("src/main.kt", "fun main() = Unit")
             assertEquals("fun main() = Unit", service.readText("src/main.kt"))
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun createsFilesAndDirectories() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        try {
+            val service = WorkspaceFileService(root)
+            service.createDirectory("src")
+            service.createFile("src/main.kt")
+            assertTrue(File(root, "src/main.kt").isFile)
+            assertThrows(java.io.IOException::class.java) { service.createFile("src/main.kt") }
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun renamesEntryAndReturnsWorkspaceRelativePath() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        try {
+            val service = WorkspaceFileService(root)
+            service.writeText("before.txt", "data")
+            assertEquals("after.txt", service.rename("before.txt", "after.txt"))
+            assertEquals("data", service.readText("after.txt"))
+            assertFalse(File(root, "before.txt").exists())
         } finally { root.deleteRecursively() }
     }
 
@@ -36,5 +60,14 @@ class WorkspaceFileServiceTest {
                 service.readText("escape")
             }
         } finally { root.deleteRecursively(); outside.delete() }
+    }
+
+    @Test fun rejectsInvalidRenameNames() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        try {
+            val service = WorkspaceFileService(root)
+            service.writeText("file.txt", "data")
+            assertThrows(IllegalArgumentException::class.java) { service.rename("file.txt", "../bad") }
+        } finally { root.deleteRecursively() }
     }
 }
