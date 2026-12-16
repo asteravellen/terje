@@ -42,7 +42,10 @@ fun ProvidersScreen(onBack: (() -> Unit)? = null) {
     val selected = ProviderCatalog.providers.first { it.id == selectedId }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n            Text("AI providers", style = MaterialTheme.typography.titleLarge)\n            if (onBack != null) Button(onClick = onBack) { Text("Back to AI") }\n        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("AI providers", style = MaterialTheme.typography.titleLarge)
+            if (onBack != null) Button(onClick = onBack) { Text("Back to AI") }
+        }
         Text(
             "Catalog entries are not all executable yet. The current chat adapter supports OpenAI-compatible endpoints; credentials are encrypted.",
             style = MaterialTheme.typography.bodySmall,
