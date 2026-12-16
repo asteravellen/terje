@@ -1,248 +1,228 @@
 package dev.terje.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import dev.terje.core.model.EngineState
 import dev.terje.engine.terminal.LinuxTerminalController
+import dev.terje.engine.terminal.TerminalSessionHandle
 import dev.terje.linux.LinuxBootstrapManager
-import dev.terje.ui.terminal.TerminalPane
-import dev.terje.ui.projects.ProjectsScreen
 import dev.terje.ui.ai.ProvidersScreen
+import dev.terje.ui.projects.ProjectsScreen
 import dev.terje.ui.runtimes.LanguageCatalogScreen
 import dev.terje.ui.runtimes.RuntimeCatalogScreen
+import dev.terje.ui.terminal.TerminalPane
 import java.util.concurrent.Executors
 
-private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private val bootstrapExecutor = Executors.newSingleThreadExecutor()
 private val uiHandler = Handler(Looper.getMainLooper())
 
 @Composable
 fun TerjeApp() {
     val context = LocalContext.current
-    val terminalController = remember(context) { LinuxTerminalController(context) }
-    val bootstrapManager = remember(context) { LinuxBootstrapManager(context) }
-    val destinations = listOf(
-        Destination("Workspace", Icons.Rounded.Code),
-        Destination("Projects", Icons.Rounded.FolderOpen),
-        Destination("Terminal", Icons.Rounded.Terminal),
-        Destination("Settings", Icons.Rounded.Tune),
-        Destination("Languages", Icons.Rounded.Code),
-        Destination("Runtimes", Icons.Rounded.Terminal)
-    )
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    val terminal = remember(context) { LinuxTerminalController(context) }
+    val bootstrap = remember(context) { LinuxBootstrapManager(context) }
+    var destination by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                destinations.forEachIndexed { index, destination ->
+                val items = listOf("Terminal", "Projects", "AI", "Tools")
+                val icons = listOf(Icons.Rounded.Terminal, Icons.Rounded.FolderOpen, Icons.Rounded.SmartToy, Icons.Rounded.Memory)
+                items.forEachIndexed { index, label ->
                     NavigationBarItem(
-                        selected = selected == index,
-                        onClick = { selected = index },
-                        icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) }
+                        selected = destination == index,
+                        onClick = { destination = index },
+                        icon = { Icon(icons[index], contentDescription = label) },
+                        label = { Text(label) }
                     )
                 }
             }
         }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(padding)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
+        Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("TERJE", style = MaterialTheme.typography.headlineMedium)
+                Column(Modifier.weight(1f)) {
+                    Text("TERJE", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "Android development environment",
-                        style = MaterialTheme.typography.bodySmall,
+                        listOf("Linux workspace", "Project workspace", "AI providers", "Development tools")[destination],
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text("0.1.0", style = MaterialTheme.typography.labelMedium)
+                Text("0.1.0", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-
-            when (selected) {
-                0 -> WorkspaceHome(bootstrapManager, terminalController)
-                1 -> ProjectsScreen()
-                2 -> TerminalHome(terminalController)
-                3 -> SettingsHome()
-                4 -> LanguageCatalogScreen()
-                else -> RuntimeCatalogScreen()
+            Box(Modifier.fillMaxSize().padding(horizontal = if (destination == 0) 0.dp else 16.dp)) {
+                when (destination) {
+                    0 -> TerminalHome(terminal, bootstrap)
+                    1 -> ProjectsScreen()
+                    2 -> ProvidersScreen()
+                    else -> ToolsHome()
+                }
             }
         }
     }
 }
 
 @Composable
-private fun WorkspaceHome(
-    bootstrapManager: LinuxBootstrapManager,
-    terminalController: LinuxTerminalController
-) {
-    var installing by remember { mutableStateOf(false) }
-    var installMessage by remember { mutableStateOf<String?>(null) }
-
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("Workspace", style = MaterialTheme.typography.titleLarge)
-
-        when (val state = terminalController.engineState) {
-            EngineState.Missing -> {
-                StatusCard("Linux environment", "Not installed", "Install the Alpine ARM64 userspace to enable a real Linux shell and package manager.")
-                Button(
-                    onClick = {
-                        installing = true
-                        installMessage = "Downloading checksum, verifying archive, and installing Alpine Linux…"
-                        bootstrapExecutor.execute {
-                            val result = runCatching { bootstrapManager.installAlpineArm64() }
-                            uiHandler.post {
-                                installing = false
-                                installMessage = result.fold(
-                                    { "Linux root filesystem installed at ${it.absolutePath}" },
-                                    { it.message ?: "Linux installation failed" }
-                                )
-                                terminalController.refresh()
-                            }
-                        }
-                    },
-                    enabled = !installing
-                ) { Text(if (installing) "Installing…" else "Install Alpine Linux") }
-            }
-            EngineState.Installing -> StatusCard("Linux environment", "Installing", "Preparing the Linux root filesystem.")
-            is EngineState.Failed -> StatusCard("Linux environment", "Setup incomplete", state.reason)
-            is EngineState.Ready -> StatusCard("Linux environment", "Ready", "Alpine ARM64 userspace is installed and the PRoot runtime is available.")
-        }
-
-        if (installing) {
-            androidx.compose.material3.CircularProgressIndicator()
-        }
-        installMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-
-        StatusCard("AI integrations", "Provider core available", "Provider adapters are being connected to model selection, credentials, and agent workflows.")
-        StatusCard("Project workspace", "ZIP import available", "Import archives into app-private storage and detect common project stacks.")
-    }
-}
-
-@Composable
-private fun TerminalHome(controller: LinuxTerminalController) {
+private fun TerminalHome(controller: LinuxTerminalController, bootstrap: LinuxBootstrapManager) {
     LaunchedEffect(controller) { controller.refresh() }
+    var installing by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Terminal", style = MaterialTheme.typography.titleLarge)
-            if (controller.activeSession == null) {
-                Button(
-                    onClick = {
-                        error = runCatching { controller.start() }.exceptionOrNull()?.message
-                    },
-                    enabled = controller.engineState is EngineState.Ready
-                ) { Text("Start session") }
-            } else {
-                Button(onClick = { controller.stop(); error = null }) { Text("Stop session") }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        when (val state = controller.engineState) {
+            EngineState.Missing -> {
+                TerminalEmptyState(
+                    "Linux is not installed",
+                    "Install Alpine Linux to use a real shell, package manager, compilers, and development tools.",
+                    if (installing) "Installing…" else "Install Linux",
+                    !installing
+                ) {
+                    installing = true
+                    error = null
+                    notice = "Preparing and verifying Alpine Linux…"
+                    bootstrapExecutor.execute {
+                        val result = runCatching { bootstrap.installAlpineArm64() }
+                        uiHandler.post {
+                            installing = false
+                            notice = result.fold({ "Linux environment installed." }, { it.message ?: "Installation failed." })
+                            controller.refresh()
+                        }
+                    }
+                }
+            }
+            EngineState.Installing -> TerminalEmptyState("Installing Linux", "Preparing the Linux root filesystem.", null, false) {}
+            is EngineState.Failed -> TerminalEmptyState(
+                "Linux setup needs attention", state.reason, "Retry installation", !installing
+            ) {
+                installing = true
+                bootstrapExecutor.execute {
+                    val result = runCatching { bootstrap.installAlpineArm64() }
+                    uiHandler.post {
+                        installing = false
+                        notice = result.fold({ "Linux environment installed." }, { it.message ?: "Installation failed." })
+                        controller.refresh()
+                    }
+                }
+            }
+            is EngineState.Ready -> {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
+                        Text(" " + state.architecture + " · Linux ready ", Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(controller.sessions.size.toString() + "/" + LinuxTerminalController.MAX_SESSIONS + " sessions",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton(
+                        onClick = { error = runCatching { controller.start() }.exceptionOrNull()?.message },
+                        enabled = controller.sessions.size < LinuxTerminalController.MAX_SESSIONS
+                    ) { Icon(Icons.Rounded.Add, contentDescription = "New terminal session") }
+                }
+
+                if (controller.sessions.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        controller.sessions.forEachIndexed { index, session ->
+                            SessionTab(
+                                index + 1,
+                                controller.activeSession?.session === session.session,
+                                onSelect = { controller.select(session) },
+                                onClose = { controller.close(session) }
+                            )
+                        }
+                    }
+                }
+
+                error?.let { Text(it, Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
+                notice?.let { Text(it, Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
+
+                val active = controller.activeSession
+                if (active == null) {
+                    TerminalEmptyState(
+                        "Terminal ready",
+                        "Open a shell session. Your terminal stays the main workspace; AI, projects, and tools are one tap away.",
+                        "Open terminal",
+                        true
+                    ) { error = runCatching { controller.start() }.exceptionOrNull()?.message }
+                } else {
+                    TerminalPane(active, Modifier.weight(1f).fillMaxWidth())
+                }
             }
         }
-
-        when (val state = controller.engineState) {
-            EngineState.Missing -> StatusCard(
-                "Linux environment",
-                "Not installed",
-                "The Linux root filesystem has not been installed. TERJE will not launch a fake shell."
-            )
-            EngineState.Installing -> StatusCard("Linux environment", "Installing", "The root filesystem installer is running.")
-            is EngineState.Failed -> StatusCard("Linux environment", "Setup incomplete", state.reason)
-            is EngineState.Ready -> Text(
-                "Linux ready · ${state.architecture}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
-        error?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
-
-        controller.activeSession?.let { handle ->
-            TerminalPane(handle, Modifier.weight(1f))
+        if (installing) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                Text("  Setting up Linux…", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
 
 @Composable
-private fun SettingsHome() {
-    Text("Settings", style = MaterialTheme.typography.titleLarge)
-    ProvidersScreen()
-    StatusCard("Execution security", "Policy required", "AI command approval and audit logging must be in place before agent execution.")
-    StatusCard("Runtime manager", "Not installed", "Runtime packages will be managed inside the Linux userland.")
+private fun SessionTab(number: Int, selected: Boolean, onSelect: () -> Unit, onClose: () -> Unit) {
+    Surface(
+        onClick = onSelect,
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.small
+    ) {
+        Row(Modifier.padding(start = 10.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Shell $number", style = MaterialTheme.typography.labelMedium)
+            IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
+                Icon(Icons.Rounded.Close, contentDescription = "Close shell", modifier = Modifier.size(15.dp))
+            }
+        }
+    }
 }
 
 @Composable
-private fun StatusCard(title: String, status: String, detail: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+private fun TerminalEmptyState(title: String, detail: String, action: String?, enabled: Boolean, onAction: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 30.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(status, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.Rounded.Terminal, contentDescription = null, modifier = Modifier.size(42.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (action != null) {
+            Button(onClick = onAction, enabled = enabled, modifier = Modifier.padding(top = 12.dp)) { Text(action) }
         }
+    }
+}
+
+@Composable
+private fun ToolsHome() {
+    var selected by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (selected == 0) Button(onClick = { selected = 0 }) { Text("Runtimes") }
+            else OutlinedButton(onClick = { selected = 0 }) { Text("Runtimes") }
+            if (selected == 1) Button(onClick = { selected = 1 }) { Text("Languages") }
+            else OutlinedButton(onClick = { selected = 1 }) { Text("Languages") }
+        }
+        if (selected == 0) RuntimeCatalogScreen() else LanguageCatalogScreen()
     }
 }
