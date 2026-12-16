@@ -12,7 +12,7 @@ import java.time.Duration
 class ProotCommandBuilder(
     private val prootExecutable: File,
     private val rootfs: File,
-    private val baseEnvironment: Map<String, String>,
+    private val hostEnvironment: Map<String, String>,
     private val bindMounts: List<BindMount> = emptyList()
 ) {
     fun build(
@@ -53,18 +53,26 @@ class ProotCommandBuilder(
             arguments += "-b"
             arguments += "${mount.hostPath.absolutePath}:${mount.guestPath}"
         }
+        val guestEnvironment = mapOf(
+            "HOME" to "/root",
+            "USER" to "root",
+            "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "TERM" to "xterm-256color",
+            "LANG" to "C.UTF-8",
+            "TMPDIR" to "/tmp"
+        ) + extraEnvironment
+
         arguments += "--"
+        arguments += "/usr/bin/env"
+        arguments += "-i"
+        guestEnvironment.forEach { (key, value) -> arguments += "$key=$value" }
         arguments += command
 
         return CommandSpec(
             executable = prootExecutable.absolutePath,
             arguments = arguments,
             workingDirectory = canonicalRoot,
-            environment = mapOf(
-                "HOME" to "/root",
-                "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                "TERM" to "xterm-256color"
-            ) + baseEnvironment + extraEnvironment,
+            environment = hostEnvironment,
             timeout = timeout,
             outputLimitBytes = outputLimitBytes
         )
