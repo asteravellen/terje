@@ -114,9 +114,9 @@ class SafeTarExtractor(
     private fun applyMode(path: Path, entry: TarArchiveEntry) {
         val mode = entry.mode
         val file = path.toFile()
-        file.setReadable(mode and 0b100100100 != 0, false)
-        file.setWritable(mode and 0b010010010 != 0, false)
-        file.setExecutable(mode and 0b001001001 != 0, false)
+        file.setReadable((mode and 0b100100100) != 0, false)
+        file.setWritable((mode and 0b010010010) != 0, false)
+        file.setExecutable((mode and 0b001001001) != 0, false)
         if (entry.lastModifiedDate != null) {
             Files.setLastModifiedTime(path, FileTime.fromMillis(entry.lastModifiedDate.time))
         }
