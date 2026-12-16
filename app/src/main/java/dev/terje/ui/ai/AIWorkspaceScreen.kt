@@ -188,7 +188,6 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                                 busy = false
                             }
                         }
-                    }
                     },
                     enabled = !busy && draft.isNotBlank() && selected != null && supported
                 ) { Text("Send") }
