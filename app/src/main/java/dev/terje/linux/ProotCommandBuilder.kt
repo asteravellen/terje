@@ -41,8 +41,7 @@ class ProotCommandBuilder(
         bindMounts.forEach { mount ->
             require(mount.hostPath.exists()) { "Bind mount source does not exist: ${mount.hostPath}" }
             arguments += "-b"
-            arguments += if (mount.readOnly) "${mount.hostPath.absolutePath}:${mount.guestPath}" else
-                "${mount.hostPath.absolutePath}:${mount.guestPath}"
+            arguments += "${mount.hostPath.absolutePath}:${mount.guestPath}"
         }
         arguments += "--"
         arguments += command
