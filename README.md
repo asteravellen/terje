@@ -22,9 +22,25 @@ This repository contains the application implementation. It is not a web wrapper
 4. Keep long-running work observable, cancellable, and recoverable.
 5. Do not claim desktop Linux, Docker, kernel modules, GPU compute, or unrestricted background execution on Android unless the target device actually supports it.
 
+## Repository architecture
+
+- `app/src/main/java/dev/terje/ui`: native Compose screens and terminal view host.
+- `core/model`: domain models and engine states.
+- `engine/terminal`: terminal sessions and Termux-compatible terminal emulator integration.
+- `engine/process`: bounded commands and supervised long-running processes.
+- `linux`: verified bootstrap, tar extraction, PRoot command construction, and APK package manager.
+- `workspace`: ZIP import, project catalog, stack detection, file access, and setup planning/execution.
+- `runtime`: language runtime catalog and inspection.
+- `ai/provider`: provider protocol metadata and OpenAI-compatible adapter.
+- `ai/agent`: planner, tool handlers, and policy-gated tool execution.
+- `mcp`: MCP configuration and capability models.
+- `preview`: loopback endpoint and managed preview lifecycle.
+- `storage`: app-private workspace paths and encrypted secrets.
+- `docs`: architecture, compatibility, security, and implementation status.
+
 ## Current implementation status
 
-The repository was initially empty. The first commit establishes the Android application foundation and product architecture. Linux userland, PTY, package management, AI providers, MCP, and project automation are separate engineering deliverables and must not be represented as implemented until their code and device tests exist.
+This is an actively developing codebase, not a finished Termux replacement. The repository now contains real implementations for project ZIP import, archive safety, workspace file boundaries, rootfs download verification/extraction, PRoot command construction, package-manager invocation, terminal emulator integration, process supervision, preview lifecycle, provider adapters, and approval-gated workspace tools. Linux bootstrap assets, PRoot binary distribution, first-boot wiring, provider/MCP configuration screens, and physical-device validation remain open work. See `docs/IMPLEMENTATION_STATUS.md` for the exact distinction between source code and verified user-facing capabilities.
 
 ## Build
 
