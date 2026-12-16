@@ -5,7 +5,8 @@ import com.termux.terminal.TerminalSession
 
 data class TerminalSessionHandle(
     val session: TerminalSession,
-    val client: TerjeTerminalSessionClient
+    val client: TerjeTerminalSessionClient,
+    val viewClient: TerjeTerminalViewClient
 )
 
 class TerjeTerminalSessionFactory(private val context: Context) {
@@ -22,7 +23,8 @@ class TerjeTerminalSessionFactory(private val context: Context) {
         }
         val env = environment.map { (key, value) -> "$key=$value" }.toTypedArray()
         val client = TerjeTerminalSessionClient(context, onFinished)
+        val viewClient = TerjeTerminalViewClient()
         val session = TerminalSession(executable, workingDirectory, arguments.toTypedArray(), env, 2_000, client)
-        return TerminalSessionHandle(session, client)
+        return TerminalSessionHandle(session, client, viewClient)
     }
 }
