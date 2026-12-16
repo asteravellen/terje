@@ -161,7 +161,8 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                             val result = runCatching {
                                 OpenAiCompatibleProvider(
                                     config.id, config.displayName, config.baseUrl,
-                                    { providerKey }
+                                    { providerKey },
+                                    descriptor?.requiresApiKey != false
                                 ).complete(ChatRequest(config.defaultModel, history))
                             }
                             android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -171,7 +172,6 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                                     },
                                     onFailure = { failure ->
                                         error = failure.message ?: "AI request failed."
-                                        messages.removeAll { it.role == "user" && it.content == text }
                                         draft = text
                                     }
                                 )

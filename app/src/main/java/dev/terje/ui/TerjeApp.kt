@@ -82,6 +82,7 @@ fun TerjeApp() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TerminalHome(controller: LinuxTerminalController, bootstrap: LinuxBootstrapManager) {
     LaunchedEffect(controller) { controller.refresh() }
