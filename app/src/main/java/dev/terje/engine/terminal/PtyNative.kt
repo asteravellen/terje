@@ -25,7 +25,7 @@ internal class PtyNative private constructor(
     fun awaitExit(): Int = nativeWait(processId)
 
     override fun close() {
-        nativeClose(fileDescriptor)
+        nativeClose(fileDescriptor, processId)
     }
 
     companion object {
@@ -59,6 +59,6 @@ internal class PtyNative private constructor(
         @JvmStatic private external fun nativeResize(fd: Int, columns: Int, rows: Int)
         @JvmStatic private external fun nativeSignal(processId: Int, signal: Int)
         @JvmStatic private external fun nativeWait(processId: Int): Int
-        @JvmStatic private external fun nativeClose(fd: Int)
+        @JvmStatic private external fun nativeClose(fd: Int, processId: Int)
     }
 }
