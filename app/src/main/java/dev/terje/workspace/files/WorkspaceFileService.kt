@@ -97,9 +97,29 @@ class WorkspaceFileService(
     }
 
     fun delete(relativePath: String) {
-        val target = resolve(relativePath)
-        require(target != root) { "Cannot delete workspace root" }
-        if (target.exists() && !target.deleteRecursively()) throw IOException("Unable to delete workspace entry")
+        require(relativePath.isNotBlank() && !relativePath.startsWith("/") &&
+            !relativePath.split('/', '\\\\').contains("..")) {
+            "Path must remain inside the workspace"
+        }
+        // Preserve the final path component so a symlink is unlinked, never
+        // canonicalized into (and recursively deleted as) its target.
+        val lexical = root.toPath().resolve(relativePath).normalize()
+        require(lexical.startsWith(root.toPath()) && lexical != root.toPath()) {
+            "Cannot delete workspace root or escape the workspace"
+        }
+        val parent = lexical.parent?.toFile()?.canonicalFile
+            ?: throw IOException("Invalid workspace entry")
+        require(isInsideRoot(parent)) { "Parent directory escapes workspace" }
+        val target = lexical.toFile()
+        if (Files.isSymbolicLink(lexical)) {
+            Files.deleteIfExists(lexical)
+            return
+        }
+        val canonical = target.canonicalFile
+        require(isInsideRoot(canonical)) { "Path escapes workspace root" }
+        if (canonical.exists() && !canonical.deleteRecursively()) {
+            throw IOException("Unable to delete workspace entry")
+        }
     }
 
     private fun resolve(relativePath: String): File {
