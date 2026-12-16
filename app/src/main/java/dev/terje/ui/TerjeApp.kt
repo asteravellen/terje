@@ -41,6 +41,7 @@ import dev.terje.engine.terminal.LinuxTerminalController
 import dev.terje.linux.LinuxBootstrapManager
 import dev.terje.ui.terminal.TerminalPane
 import dev.terje.ui.projects.ProjectsScreen
+import dev.terje.ui.ai.ProvidersScreen
 import java.util.concurrent.Executors
 
 private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -217,6 +218,7 @@ private fun TerminalHome(controller: LinuxTerminalController) {
 @Composable
 private fun SettingsHome() {
     Text("Settings", style = MaterialTheme.typography.titleLarge)
+    ProvidersScreen()
     StatusCard("Execution security", "Policy required", "AI command approval and audit logging must be in place before agent execution.")
     StatusCard("Runtime manager", "Not installed", "Runtime packages will be managed inside the Linux userland.")
 }
