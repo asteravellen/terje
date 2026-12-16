@@ -2,7 +2,8 @@ package dev.terje.ui.editor
 
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +38,7 @@ import java.util.concurrent.Executors
 private val projectFileWorker = Executors.newSingleThreadExecutor()
 private val projectFileHandler = Handler(Looper.getMainLooper())
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ProjectFilesScreen(project: Project, onBack: () -> Unit) {
     val service = remember(project.id) { WorkspaceFileService(File(project.rootPath)) }
@@ -45,18 +49,29 @@ fun ProjectFilesScreen(project: Project, onBack: () -> Unit) {
     var loading by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var dialogName by remember { mutableStateOf("") }
+    var selectedEntry by remember { mutableStateOf<WorkspaceEntry?>(null) }
 
-    fun loadDirectory(path: String) {
+    fun refresh(path: String = currentPath) {
         loading = true
-        message = null
         projectFileWorker.execute {
             val result = runCatching { service.list(path) }
             projectFileHandler.post {
                 loading = false
-                result.fold(
-                    { entries = it; currentPath = path; openFile = null },
-                    { message = it.message ?: "Unable to list directory" }
-                )
+                result.fold({ entries = it; currentPath = path }, { message = it.message ?: "Unable to list directory" })
+            }
+        }
+    }
+
+    fun loadDirectory(path: String) {
+        message = null
+        loading = true
+        projectFileWorker.execute {
+            val result = runCatching { service.list(path) }
+            projectFileHandler.post {
+                loading = false
+                result.fold({ entries = it; currentPath = path; openFile = null }, { message = it.message ?: "Unable to list directory" })
             }
         }
     }
@@ -68,10 +83,20 @@ fun ProjectFilesScreen(project: Project, onBack: () -> Unit) {
             val result = runCatching { service.readText(entry.relativePath) }
             projectFileHandler.post {
                 loading = false
-                result.fold(
-                    { editorText = it; openFile = entry.relativePath },
-                    { message = it.message ?: "Unable to open file" }
-                )
+                result.fold({ editorText = it; openFile = entry.relativePath }, { message = it.message ?: "Unable to open file" })
+            }
+        }
+    }
+
+    fun runFileOperation(label: String, operation: () -> Unit) {
+        loading = true
+        message = label
+        projectFileWorker.execute {
+            val result = runCatching(operation)
+            projectFileHandler.post {
+                loading = false
+                message = result.fold({ "$label complete" }, { it.message ?: "$label failed" })
+                if (result.isSuccess) refresh()
             }
         }
     }
@@ -91,48 +116,75 @@ fun ProjectFilesScreen(project: Project, onBack: () -> Unit) {
         }
     }
 
-    LaunchedEffect(project.id) { loadDirectory("") }
+    LaunchedEffect(project.id) { refresh("") }
+
+    if (dialog != null) {
+        AlertDialog(
+            onDismissRequest = { dialog = null; selectedEntry = null },
+            title = { Text(when (dialog) { "new-file" -> "Create file"; "new-folder" -> "Create folder"; "rename" -> "Rename"; else -> "Delete entry?" }) },
+            text = {
+                if (dialog == "delete") Text("Delete ${selectedEntry?.name}? This cannot be undone.")
+                else OutlinedTextField(value = dialogName, onValueChange = { dialogName = it }, singleLine = true, label = { Text("Name") })
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val mode = dialog
+                    val entry = selectedEntry
+                    val name = dialogName.trim()
+                    dialog = null
+                    selectedEntry = null
+                    when (mode) {
+                        "new-file" -> if (name.isNotEmpty()) runFileOperation("Create file") { service.createFile(childPath(currentPath, name)) }
+                        "new-folder" -> if (name.isNotEmpty()) runFileOperation("Create folder") { service.createDirectory(childPath(currentPath, name)) }
+                        "rename" -> if (entry != null && name.isNotEmpty()) runFileOperation("Rename") { service.rename(entry.relativePath, name) }
+                        "delete" -> if (entry != null) runFileOperation("Delete") { service.delete(entry.relativePath) }
+                    }
+                    dialogName = ""
+                }) { Text(if (dialog == "delete") "Delete" else "Confirm") }
+            },
+            dismissButton = { TextButton(onClick = { dialog = null; selectedEntry = null }) { Text("Cancel") } }
+        )
+    }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = if (openFile != null) {
-                { openFile = null; editorText = "" }
+                { openFile = null; editorText = ""; refresh() }
             } else onBack) { Text(if (openFile != null) "Files" else "Back") }
             Text(project.name, style = MaterialTheme.typography.titleMedium)
         }
 
         if (openFile == null) {
             Text(if (currentPath.isBlank()) "/" else "/$currentPath", style = MaterialTheme.typography.labelMedium)
-            if (currentPath.isNotBlank()) {
-                TextButton(onClick = { loadDirectory(currentPath.substringBeforeLast('/', "")) }) {
-                    Text("Up one level")
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { dialog = "new-file" }) { Text("New file") }
+                OutlinedButton(onClick = { dialog = "new-folder" }) { Text("New folder") }
+                if (currentPath.isNotBlank()) TextButton(onClick = { loadDirectory(currentPath.substringBeforeLast('/', "")) }) { Text("Up") }
             }
-            if (loading) Text("Loading files…", color = MaterialTheme.colorScheme.secondary)
+            if (loading) Text("Working…", color = MaterialTheme.colorScheme.secondary)
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(entries, key = { it.relativePath }) { entry ->
-                    Card(Modifier.fillMaxWidth().clickable {
-                        if (entry.directory) loadDirectory(entry.relativePath) else openTextFile(entry)
-                    }) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(Modifier.weight(1f)) {
+                    Card(Modifier.fillMaxWidth().combinedClickable(
+                        onClick = { if (entry.directory) loadDirectory(entry.relativePath) else openTextFile(entry) },
+                        onLongClick = { selectedEntry = entry; dialogName = entry.name; dialog = "rename" }
+                    )) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text((if (entry.directory) "▸ " else "  ") + entry.name, style = MaterialTheme.typography.bodyMedium)
-                                if (!entry.directory) Text(
-                                    "${entry.sizeBytes} bytes",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Text(if (entry.directory) "Folder" else formatSize(entry.sizeBytes), style = MaterialTheme.typography.labelSmall)
                             }
-                            Text(if (entry.directory) "Folder" else "Open", style = MaterialTheme.typography.labelSmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (!entry.directory) TextButton(onClick = { openTextFile(entry) }) { Text("Open") }
+                                TextButton(onClick = { selectedEntry = entry; dialogName = entry.name; dialog = "rename" }) { Text("Rename") }
+                                TextButton(onClick = { selectedEntry = entry; dialog = "delete" }) { Text("Delete") }
+                            }
                         }
                     }
                 }
             }
         } else {
             Text(openFile.orEmpty(), style = MaterialTheme.typography.labelMedium)
+            Text(languageLabel(openFile.orEmpty()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             OutlinedTextField(
                 value = editorText,
                 onValueChange = { editorText = it },
@@ -140,11 +192,44 @@ fun ProjectFilesScreen(project: Project, onBack: () -> Unit) {
                 label = { Text("File contents") },
                 minLines = 12
             )
-            Button(onClick = { saveFile() }, enabled = !saving) {
-                Text(if (saving) "Saving…" else "Save file")
-            }
+            Button(onClick = { saveFile() }, enabled = !saving) { Text(if (saving) "Saving…" else "Save file") }
         }
 
         message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary) }
     }
+}
+
+private fun childPath(parent: String, name: String): String {
+    require(name.isNotBlank() && name != "." && name != ".." && !name.contains('/') && !name.contains('\\')) {
+        "Enter a valid name, not a path"
+    }
+    return if (parent.isBlank()) name else "$parent/$name"
+}
+
+private fun formatSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> "${bytes / 1024} KB"
+    else -> "${bytes / (1024 * 1024)} MB"
+}
+
+private fun languageLabel(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+    "kt", "kts" -> "Kotlin"
+    "java" -> "Java"
+    "py" -> "Python"
+    "js", "mjs", "cjs" -> "JavaScript"
+    "ts", "tsx" -> "TypeScript"
+    "jsx" -> "React JSX"
+    "rs" -> "Rust"
+    "go" -> "Go"
+    "c", "h" -> "C"
+    "cpp", "cc", "cxx", "hpp" -> "C++"
+    "html", "htm" -> "HTML"
+    "css", "scss" -> "CSS"
+    "json" -> "JSON"
+    "xml" -> "XML"
+    "md" -> "Markdown"
+    "sh", "bash" -> "Shell"
+    "yml", "yaml" -> "YAML"
+    "toml" -> "TOML"
+    else -> "Plain text"
 }
