@@ -70,4 +70,21 @@ class WorkspaceFileServiceTest {
             assertThrows(IllegalArgumentException::class.java) { service.rename("file.txt", "../bad") }
         } finally { root.deleteRecursively() }
     }
+    @Test fun deletingSymlinkUnlinksOnlyTheLinkAndPreservesItsTarget() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        val outside = File.createTempFile("terje-outside", ".txt")
+        try {
+            outside.writeText("must survive")
+            Files.createSymbolicLink(File(root, "escape").toPath(), outside.toPath())
+            val service = WorkspaceFileService(root)
+            service.delete("escape")
+            assertFalse(Files.exists(File(root, "escape").toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
+            assertTrue(outside.isFile)
+            assertEquals("must survive", outside.readText())
+        } finally {
+            root.deleteRecursively()
+            outside.delete()
+        }
+    }
+
 }
