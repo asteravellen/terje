@@ -98,7 +98,7 @@ class WorkspaceFileService(
 
     fun delete(relativePath: String) {
         require(relativePath.isNotBlank() && !relativePath.startsWith("/") &&
-            !relativePath.split('/', '\\\\').contains("..")) {
+            !relativePath.split('/', '\\').contains("..")) {
             "Path must remain inside the workspace"
         }
         // Preserve the final path component so a symlink is unlinked, never
