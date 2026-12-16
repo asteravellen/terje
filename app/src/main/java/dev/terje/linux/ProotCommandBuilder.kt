@@ -24,8 +24,10 @@ class ProotCommandBuilder(
     ): CommandSpec {
         require(prootExecutable.isFile && prootExecutable.canExecute()) { "PRoot binary is not installed" }
         require(rootfs.isDirectory) { "Linux root filesystem is not installed" }
-        require(command.isNotEmpty() && command.first().startsWith("/")) {
-            "Linux command must use an absolute path inside the rootfs"
+        require(command.isNotEmpty() &&
+            command.first().matches(Regex("^[A-Za-z0-9_./+\\\\-]+$")) &&
+            !command.first().split('/').contains("..")) {
+            "Linux executable must be a safe command name or rootfs-relative path"
         }
         require(workingDirectory.startsWith("/") && !workingDirectory.split('/').contains("..")) {
             "Invalid Linux working directory"
