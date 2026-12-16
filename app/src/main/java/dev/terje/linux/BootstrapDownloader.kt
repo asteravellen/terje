@@ -21,6 +21,8 @@ class BootstrapDownloader(
         try {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("Bootstrap server returned HTTP ${response.code}")
+                val expectedHost = java.net.URL(manifest.downloadUrl).host
+                if (response.request.url.host != expectedHost) throw IOException("Bootstrap redirected to an unexpected host")
                 val body = response.body ?: throw IOException("Bootstrap response is empty")
                 if (body.contentLength() > maximumBytes) throw IOException("Bootstrap archive exceeds size limit")
                 var written = 0L
