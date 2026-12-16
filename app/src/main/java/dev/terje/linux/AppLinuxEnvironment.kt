@@ -1,6 +1,7 @@
 package dev.terje.linux
 
 import android.content.Context
+import android.os.Build
 import dev.terje.core.model.EngineState
 import dev.terje.storage.WorkspacePaths
 import java.io.File
@@ -8,29 +9,55 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 
 class AppLinuxEnvironment(context: Context) : LinuxEnvironment {
-    private val paths = WorkspacePaths(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val paths = WorkspacePaths(appContext)
     private val rootfs = File(paths.linuxRoot, "rootfs")
-    private val proot = File(paths.root, "bin/proot")
+    private val nativeDirectory = File(appContext.applicationInfo.nativeLibraryDir)
+    private val proot = File(nativeDirectory, "libproot.so")
+    private val loader = File(nativeDirectory, "libproot-loader.so")
+    private val loader32 = File(nativeDirectory, "libproot-loader32.so")
+    private val prootTemp = File(paths.cache, "proot-tmp").apply { mkdirs() }
 
     override fun state(): EngineState {
         if (!rootfs.isDirectory) return EngineState.Missing
-        if (!proot.isFile || !proot.canExecute()) return EngineState.Failed("PRoot executable is not installed")
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+        if (abi != "arm64-v8a") return EngineState.Failed("Linux runtime currently targets ARM64; device ABI is $abi")
+        if (!proot.isFile || !proot.canExecute()) {
+            return EngineState.Failed("PRoot executable is not packaged in the app native library directory")
+        }
+        if (!loader.isFile) return EngineState.Failed("PRoot ELF loader is missing")
         val required = listOf("etc", "usr", "bin")
         if (required.any { !Files.exists(rootfs.toPath().resolve(it), LinkOption.NOFOLLOW_LINKS) }) {
             return EngineState.Failed("Linux root filesystem is incomplete")
         }
-        return EngineState.Ready(rootfs.absolutePath, android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown")
+        return EngineState.Ready(rootfs.absolutePath, abi)
     }
 
     override fun rootDirectory(): File = rootfs
     override fun shellExecutable(): File = File(rootfs, "bin/sh")
-    override fun environmentVariables(): Map<String, String> = mapOf(
-        "HOME" to "/root",
-        "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-        "TERM" to "xterm-256color",
-        "LANG" to "C.UTF-8",
-        "TMPDIR" to "/tmp"
-    )
+
+    /** Host-only variables required by the Android PRoot binary and its loader. */
+    override fun environmentVariables(): Map<String, String> {
+        val androidVariables = listOf(
+            "ANDROID_DATA",
+            "ANDROID_ROOT",
+            "ANDROID_RUNTIME_ROOT",
+            "ANDROID_TZDATA_ROOT",
+            "BOOTCLASSPATH"
+        ).mapNotNull { name -> System.getenv(name)?.let { name to it } }.toMap()
+
+        val existingLibraryPath = System.getenv("LD_LIBRARY_PATH").orEmpty()
+        val values = mutableMapOf(
+            "PATH" to "/system/bin:/system/xbin",
+            "PROOT_LOADER" to loader.absolutePath,
+            "PROOT_TMP_DIR" to prootTemp.absolutePath,
+            "LD_LIBRARY_PATH" to listOf(nativeDirectory.absolutePath, existingLibraryPath)
+                .filter { it.isNotBlank() }.joinToString(":")
+        )
+        if (loader32.isFile) values["PROOT_LOADER_32"] = loader32.absolutePath
+        values.putAll(androidVariables)
+        return values
+    }
 
     fun prootExecutable(): File = proot
 }
