@@ -5,8 +5,6 @@ import android.os.Build
 import dev.terje.core.model.EngineState
 import dev.terje.storage.WorkspacePaths
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.LinkOption
 
 class AppLinuxEnvironment(context: Context) : LinuxEnvironment {
     private val appContext = context.applicationContext
@@ -16,19 +14,22 @@ class AppLinuxEnvironment(context: Context) : LinuxEnvironment {
     private val proot = File(nativeDirectory, "libproot.so")
     private val loader = File(nativeDirectory, "libproot-loader.so")
     private val loader32 = File(nativeDirectory, "libproot-loader32.so")
-    private val prootTemp = File(paths.cache, "proot-tmp").apply { mkdirs() }
+    private val prootTemp = File(paths.cache, "proot-tmp")
 
     override fun state(): EngineState {
         if (!rootfs.isDirectory) return EngineState.Missing
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
         if (abi != "arm64-v8a") return EngineState.Failed("Linux runtime currently targets ARM64; device ABI is $abi")
         if (!proot.isFile || !proot.canExecute()) {
-            return EngineState.Failed("PRoot executable is not packaged in the app native library directory")
+            return EngineState.Failed("PRoot executable is missing or not executable in the app native library directory")
         }
-        if (!loader.isFile) return EngineState.Failed("PRoot ELF loader is missing")
-        val required = listOf("etc", "usr", "bin")
-        if (required.any { !Files.exists(rootfs.toPath().resolve(it), LinkOption.NOFOLLOW_LINKS) }) {
-            return EngineState.Failed("Linux root filesystem is incomplete")
+        if (!loader.isFile || !loader.canRead()) return EngineState.Failed("PRoot ELF loader is missing or unreadable")
+        LinuxRootfsValidator.validate(rootfs)?.let { return EngineState.Failed(it) }
+        if (!prootTemp.exists() && !prootTemp.mkdirs()) {
+            return EngineState.Failed("Cannot create PRoot temporary directory")
+        }
+        if (!prootTemp.isDirectory || !prootTemp.canWrite()) {
+            return EngineState.Failed("PRoot temporary directory is not writable")
         }
         return EngineState.Ready(rootfs.absolutePath, abi)
     }
@@ -38,6 +39,7 @@ class AppLinuxEnvironment(context: Context) : LinuxEnvironment {
 
     /** Host-only variables required by the Android PRoot binary and its loader. */
     override fun environmentVariables(): Map<String, String> {
+        check(state() is EngineState.Ready) { "Linux environment is not ready" }
         val androidVariables = listOf(
             "ANDROID_DATA",
             "ANDROID_ROOT",
