@@ -12,6 +12,8 @@
 #include <unistd.h>
 #include <vector>
 
+extern char** environ;
+
 namespace {
 void throw_io(JNIEnv* env, const char* operation) {
     const int error = errno;
@@ -87,6 +89,17 @@ Java_dev_terje_engine_terminal_PtyNative_nativeStart(
         }
     }
 
+    std::vector<char*> environment_pointers;
+    char* const* child_environment = environ;
+    if (!environment_values.empty()) {
+        environment_pointers.reserve(environment_values.size() + 1);
+        for (auto& entry : environment_values) {
+            environment_pointers.push_back(entry.data());
+        }
+        environment_pointers.push_back(nullptr);
+        child_environment = environment_pointers.data();
+    }
+
     pid_t child = fork();
     if (child < 0) {
         const int saved = errno;
@@ -109,25 +122,12 @@ Java_dev_terje_engine_terminal_PtyNative_nativeStart(
         if (slave > STDERR_FILENO) close(slave);
         close(master);
 
-        if (!environment_values.empty()) {
-            clearenv();
-            for (const auto& entry : environment_values) {
-                const auto separator = entry.find('=');
-                if (separator != std::string::npos && separator > 0) {
-                    setenv(entry.substr(0, separator).c_str(),
-                           entry.substr(separator + 1).c_str(), 1);
-                }
-            }
-        } else if (getenv("PATH") == nullptr) {
-            setenv("PATH", "/system/bin:/system/xbin", 1);
-        }
-
         char* const arguments[] = {
             const_cast<char*>(executable.c_str()),
             const_cast<char*>("-i"),
             nullptr
         };
-        execv(executable.c_str(), arguments);
+        execve(executable.c_str(), arguments, child_environment);
         _exit(127);
     }
 
