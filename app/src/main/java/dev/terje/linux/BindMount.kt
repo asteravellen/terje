@@ -4,10 +4,9 @@ import java.io.File
 
 data class BindMount(
     val hostPath: File,
-    val guestPath: String,
-    val readOnly: Boolean = false
+    val guestPath: String
 ) {
     init {
-        require(guestPath.startsWith("/") && !guestPath.contains(".."))
+        require(guestPath.startsWith("/") && !guestPath.split('/').contains(".."))
     }
 }
