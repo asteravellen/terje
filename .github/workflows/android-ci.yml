@@ -18,7 +18,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout TERJE
         uses: actions/checkout@v4
 
       - name: Set up JDK
@@ -34,7 +34,10 @@ jobs:
           accept-android-sdk-licenses: true
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+
+      - name: Build pinned ARM64 PRoot runtime
+        run: bash scripts/build-proot.sh
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -46,3 +49,10 @@ jobs:
 
       - name: Assemble debug APK
         run: gradle assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: terje-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
