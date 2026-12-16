@@ -53,7 +53,8 @@ class WorkspaceFileService(
             if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory")
             require(isInsideRoot(it.canonicalFile)) { "Parent directory escapes workspace" }
         }
-        val temporary = File(destination.parentFile, destination.name + ".terje-tmp")
+        val parent = destination.parentFile ?: throw IOException("Destination has no parent directory")
+        val temporary = Files.createTempFile(parent.toPath(), ".terje-", ".tmp").toFile()
         try {
             temporary.writeText(content, Charsets.UTF_8)
             try {
