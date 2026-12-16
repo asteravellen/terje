@@ -8,6 +8,7 @@ class ProjectDetector {
         if (!root.isDirectory) return ProjectStack.UNKNOWN
         val files = root.list()?.toSet().orEmpty()
         return when {
+            File(root, "app/src/main/AndroidManifest.xml").isFile -> ProjectStack.ANDROID
             "settings.gradle" in files || "settings.gradle.kts" in files ||
                 "gradlew" in files || "build.gradle" in files || "build.gradle.kts" in files -> ProjectStack.GRADLE
             "Cargo.toml" in files -> ProjectStack.RUST
