@@ -5,6 +5,7 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.terje.core.model.Project
+import dev.terje.ui.editor.ProjectFilesScreen
 import dev.terje.workspace.ProjectWorkspace
 import java.io.File
 import java.util.concurrent.Executors
@@ -44,6 +46,7 @@ fun ProjectsScreen() {
     val projects = remember { mutableStateListOf<Project>() }
     var importing by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var selectedProject by remember { mutableStateOf<Project?>(null) }
 
     LaunchedEffect(workspace) {
         projects.clear()
@@ -87,6 +90,11 @@ fun ProjectsScreen() {
         }
     }
 
+    selectedProject?.let { project ->
+        ProjectFilesScreen(project = project, onBack = { selectedProject = null })
+        return
+    }
+
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -95,7 +103,7 @@ fun ProjectsScreen() {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Projects", style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Import and inspect local development projects.",
+                    "Import, browse, and edit local development projects.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -121,7 +129,7 @@ fun ProjectsScreen() {
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(projects, key = { it.id }) { project ->
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().clickable { selectedProject = project },
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -136,6 +144,7 @@ fun ProjectsScreen() {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Text("Open project →", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
