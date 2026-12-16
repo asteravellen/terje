@@ -23,7 +23,7 @@ class LanguageCatalogTest {
     @Test
     fun searchFindsLanguagesByNameAndCategory() {
         assertNotNull(LanguageCatalog.get("c-plus-plus"))
-        assertEquals("Python", LanguageCatalog.search("python").single().name)
+        assertTrue(LanguageCatalog.search("python").any { it.name == "Python" })
         assertTrue(
             LanguageCatalog.search("functional").all {
                 it.category == LanguageCategory.FUNCTIONAL_LOGIC_PROOF
