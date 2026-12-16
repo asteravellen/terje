@@ -37,4 +37,37 @@ class SafeZipExtractorTest {
             }
         } finally { archive.delete(); output.deleteRecursively() }
     }
+    @Test fun rejectsFileDirectoryCollisions() {
+        val archive = File.createTempFile("terje", ".zip")
+        val output = File.createTempFile("terje-out", "").apply { delete(); mkdirs() }
+        try {
+            ZipOutputStream(archive.outputStream()).use {
+                it.putNextEntry(ZipEntry("node"))
+                it.write("file".toByteArray())
+                it.closeEntry()
+                it.putNextEntry(ZipEntry("node/child.txt"))
+                it.write("child".toByteArray())
+                it.closeEntry()
+            }
+            assertThrows(java.io.IOException::class.java) {
+                SafeZipExtractor().extract(archive, output)
+            }
+        } finally { archive.delete(); output.deleteRecursively() }
+    }
+
+    @Test fun rejectsDotAndEmptyPathSegments() {
+        val archive = File.createTempFile("terje", ".zip")
+        val output = File.createTempFile("terje-out", "").apply { delete(); mkdirs() }
+        try {
+            ZipOutputStream(archive.outputStream()).use {
+                it.putNextEntry(ZipEntry("folder//file.txt"))
+                it.write("bad".toByteArray())
+                it.closeEntry()
+            }
+            assertThrows(java.io.IOException::class.java) {
+                SafeZipExtractor().extract(archive, output)
+            }
+        } finally { archive.delete(); output.deleteRecursively() }
+    }
+
 }
