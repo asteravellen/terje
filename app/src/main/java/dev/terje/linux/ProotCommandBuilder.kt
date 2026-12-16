@@ -52,7 +52,11 @@ class ProotCommandBuilder(
             executable = prootExecutable.absolutePath,
             arguments = arguments,
             workingDirectory = canonicalRoot,
-            environment = mapOf(\n                "HOME" to "/root",\n                "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",\n                "TERM" to "xterm-256color"\n            ) + baseEnvironment + extraEnvironment,
+            environment = mapOf(
+                "HOME" to "/root",
+                "PATH" to "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "TERM" to "xterm-256color"
+            ) + baseEnvironment + extraEnvironment,
             timeout = timeout,
             outputLimitBytes = outputLimitBytes
         )
