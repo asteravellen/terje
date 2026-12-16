@@ -4,13 +4,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import com.termux.terminal.TerminalSession
 import com.termux.view.TerminalView
+import dev.terje.engine.terminal.TerminalSessionHandle
 import dev.terje.engine.terminal.TerjeTerminalViewClient
 
 @Composable
 fun TerminalPane(
-    session: TerminalSession,
+    handle: TerminalSessionHandle,
     modifier: Modifier = Modifier
 ) {
     AndroidView(
@@ -19,12 +19,16 @@ fun TerminalPane(
             TerminalView(context, null).apply {
                 setTerminalViewClient(TerjeTerminalViewClient())
                 setTextSize(14)
-                attachSession(session)
+                attachSession(handle.session)
+                handle.client.attachView(this)
             }
         },
         update = { view ->
-            view.attachSession(session)
-            view.requestFocus()
+            handle.client.attachView(view)
+            view.attachSession(handle.session)
+        },
+        onRelease = { view ->
+            handle.client.attachView(null)
         }
     )
 }
