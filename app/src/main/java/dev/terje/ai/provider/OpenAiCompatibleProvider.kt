@@ -73,6 +73,10 @@ class OpenAiCompatibleProvider(
             if (!response.isSuccessful) {
                 throw IOException(displayName + " HTTP " + response.code + ": " + response.body?.string().orEmpty().take(2000))
             }
+            val contentType = response.header("Content-Type").orEmpty()
+            if (!contentType.contains("text/event-stream", ignoreCase = true)) {
+                throw IOException(displayName + " did not return a server-sent event stream")
+            }
             val source: BufferedSource = response.body?.source() ?: throw IOException("Provider returned an empty stream")
             val content = StringBuilder()
             var responseId: String? = null
@@ -84,6 +88,9 @@ class OpenAiCompatibleProvider(
                 if (data.isBlank()) continue
                 if (data == "[DONE]") break
                 val event = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                event.optJSONObject("error")?.let { error ->
+                    throw IOException(error.optString("message").ifBlank { displayName + " stream failed" })
+                }
                 if (responseId == null) responseId = event.optString("id").takeIf(String::isNotBlank)
                 if (responseModel == null) responseModel = event.optString("model").takeIf(String::isNotBlank)
                 val choices = event.optJSONArray("choices") ?: continue
