@@ -87,4 +87,16 @@ class WorkspaceFileServiceTest {
         }
     }
 
+    @Test fun rejectsSymlinksEvenWhenTargetIsInsideWorkspace() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        try {
+            File(root, "real.txt").writeText("protected")
+            Files.createSymbolicLink(File(root, "alias.txt").toPath(), File(root, "real.txt").toPath())
+            val service = WorkspaceFileService(root)
+            assertThrows(IllegalArgumentException::class.java) { service.readText("alias.txt") }
+            assertThrows(IllegalArgumentException::class.java) { service.writeText("alias.txt", "overwrite") }
+            assertEquals("protected", File(root, "real.txt").readText())
+        } finally { root.deleteRecursively() }
+    }
+
 }
