@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="terje_icon_background">#141B3A</color>
+    <color name="terje_primary">#141B3A</color>
+    <color name="terje_sienna">#D05A32</color>
+    <color name="terje_chartreuse">#B8D82A</color>
+    <color name="terje_surface">#F7F7F4</color>
+</resources>
