@@ -156,10 +156,8 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                         error = null
                         aiExecutor.execute {
                             val result = runCatching {
-                                OpenAiCompatibleProvider(
-                                    config.id, config.displayName, config.baseUrl,
-                                    { providerKey },
-                                    descriptor?.requiresApiKey != false
+                                ConfiguredProviderFactory.create(
+                                    config, requireNotNull(descriptor), providerKey
                                 ).complete(ChatRequest(config.defaultModel, history))
                             }
                             android.os.Handler(android.os.Looper.getMainLooper()).post {
