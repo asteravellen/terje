@@ -30,8 +30,8 @@ This repository contains the application implementation. It is not a web wrapper
 - `engine/process`: bounded commands and supervised long-running processes.
 - `linux`: verified bootstrap, tar extraction, PRoot command construction, and APK package manager.
 - `workspace`: ZIP import, project catalog, stack detection, file access, and setup planning/execution.
-- `runtime`: installed-runtime catalog and inspection, plus the searchable 200-language target catalog in `LanguageCatalog.kt`.
-- `docs/programming-languages/200-LANGUAGE-ROADMAP.md`: the deduplicated language ecosystem roadmap and support-state rules.
+- `runtime`: installed-runtime catalog and inspection, plus the searchable 500-language target catalog in `LanguageCatalog.kt`.
+- `docs/programming-languages/500-LANGUAGE-ROADMAP.md`: the 500-entry language ecosystem roadmap and support-state rules.
 - `ai/provider`: provider protocol metadata and OpenAI-compatible adapter.
 - `ai/agent`: planner, tool handlers, and policy-gated tool execution.
 - `mcp`: MCP configuration and capability models.
