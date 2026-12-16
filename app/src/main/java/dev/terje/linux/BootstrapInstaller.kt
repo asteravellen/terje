@@ -2,8 +2,6 @@ package dev.terje.linux
 
 import java.io.File
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.LinkOption
 
 class BootstrapInstaller(
     private val downloader: BootstrapDownloader = BootstrapDownloader(),
@@ -28,7 +26,7 @@ class BootstrapInstaller(
         try {
             downloader.download(manifest, archiveFile)
             tarExtractor.extractGzip(archiveFile, staging)
-            validateRootfs(staging)
+            LinuxRootfsValidator.validate(staging)?.let { throw IOException(it) }
 
             if (destinationRoot.exists() && !destinationRoot.renameTo(backup)) {
                 throw IOException("Cannot move existing rootfs to backup")
@@ -43,17 +41,6 @@ class BootstrapInstaller(
             staging.deleteRecursively()
             if (!destinationRoot.exists() && backup.exists()) backup.renameTo(destinationRoot)
             throw error
-        }
-    }
-
-    private fun validateRootfs(root: File) {
-        if (!root.isDirectory) throw IOException("Extracted rootfs is missing")
-        val required = listOf("etc", "usr", "bin")
-        required.forEach { name ->
-            val path = root.toPath().resolve(name)
-            if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
-                throw IOException("Rootfs is incomplete: missing $name")
-            }
         }
     }
 }
