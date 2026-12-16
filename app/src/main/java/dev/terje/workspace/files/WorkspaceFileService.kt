@@ -70,16 +70,18 @@ class WorkspaceFileService(
     fun createFile(relativePath: String) {
         val target = resolve(relativePath)
         require(target != root) { "Cannot create a file at workspace root" }
-        target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory") }
-        require(isInsideRoot(target.parentFile.canonicalFile)) { "Parent directory escapes workspace" }
+        val parent = target.parentFile ?: throw IOException("Target has no parent directory")
+        if (!parent.exists() && !parent.mkdirs()) throw IOException("Cannot create parent directory")
+        require(isInsideRoot(parent.canonicalFile)) { "Parent directory escapes workspace" }
         if (!target.createNewFile()) throw IOException("An entry with this name already exists")
     }
 
     fun createDirectory(relativePath: String) {
         val target = resolve(relativePath)
         require(target != root) { "Cannot create a directory at workspace root" }
-        target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory") }
-        require(isInsideRoot(target.parentFile.canonicalFile)) { "Parent directory escapes workspace" }
+        val parent = target.parentFile ?: throw IOException("Target has no parent directory")
+        if (!parent.exists() && !parent.mkdirs()) throw IOException("Cannot create parent directory")
+        require(isInsideRoot(parent.canonicalFile)) { "Parent directory escapes workspace" }
         if (!target.mkdir()) throw IOException("Unable to create directory; it may already exist")
     }
 
