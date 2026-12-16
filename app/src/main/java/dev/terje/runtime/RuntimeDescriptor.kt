@@ -4,6 +4,7 @@ data class RuntimeDescriptor(
     val id: String,
     val displayName: String,
     val executable: String,
+    val packages: List<String>,
     val versionArguments: List<String> = listOf("--version"),
     val supported: Boolean = true
 )
