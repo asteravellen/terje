@@ -28,7 +28,7 @@ class McpToolBridge(
     private val policy: ToolPolicy = ToolPolicy(),
     private val auditLog: FileAuditLog? = null
 ) {
-    data class ExposedTool(val definition: AgentTool, val remoteName: String)
+    data class ExposedTool(val definition: AgentTool, val remoteName: String, val inputSchemaJson: String)
 
     private val tools = ConcurrentHashMap<String, ExposedTool>()
 
@@ -44,8 +44,12 @@ class McpToolBridge(
                     requiresApproval = true,
                     workspaceScoped = false
                 ),
-                remote.name
+                remote.name,
+                remote.inputSchema.toString()
             )
+        }
+        require(discovered.map { it.definition.name }.distinct().size == discovered.size) {
+            "MCP server returned tool names that collide after normalization"
         }
         tools.clear()
         discovered.forEach { tools[it.definition.name] = it }
