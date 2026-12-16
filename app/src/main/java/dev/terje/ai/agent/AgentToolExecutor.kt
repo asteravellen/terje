@@ -21,6 +21,14 @@ class AgentToolExecutor(
     private val policy: ToolPolicy = ToolPolicy(),
     private val auditLog: FileAuditLog? = null
 ) {
+    init {
+        handlers.values.forEach { handler ->
+            val existing = registry.get(handler.definition.name)
+            if (existing == null) registry.register(handler.definition)
+            else require(existing == handler.definition) { "Tool definition mismatch: ${handler.definition.name}" }
+        }
+    }
+
     fun execute(invocation: ToolInvocation, approvedForThisInvocation: Boolean): AgentToolResult {
         val tool = registry.get(invocation.toolName)
             ?: return AgentToolResult.Denied("Unknown tool")
