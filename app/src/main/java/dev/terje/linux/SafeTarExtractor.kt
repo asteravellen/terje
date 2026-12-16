@@ -49,6 +49,12 @@ class SafeTarExtractor(
                             val target = safePath(entry.linkName)
                             deferredHardLinks += output to target.toString()
                         }
+                        entry.isCharacterDevice || entry.isBlockDevice || entry.isFIFO -> {
+                            if (relative.firstOrNull()?.toString() != "dev") {
+                                throw IOException("Unsupported special rootfs entry: ${entry.name}")
+                            }
+                            Files.createDirectories(output.parent)
+                        }
                         entry.isFile -> {
                             if (!seenFiles.add(relative)) throw IOException("Duplicate rootfs file: ${entry.name}")
                             Files.createDirectories(output.parent)
