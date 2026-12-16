@@ -75,11 +75,11 @@ class TerjeTerminalViewClient : TerminalViewClient {
     override fun readFnKey(): Boolean = false
     override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: EmulatorSession): Boolean = false
     override fun onEmulatorSet() = Unit
-    override fun logError(tag: String, message: String) = Log.e("TERJE/$tag", message)
-    override fun logWarn(tag: String, message: String) = Log.w("TERJE/$tag", message)
-    override fun logInfo(tag: String, message: String) = Log.i("TERJE/$tag", message)
-    override fun logDebug(tag: String, message: String) = Log.d("TERJE/$tag", message)
-    override fun logVerbose(tag: String, message: String) = Log.v("TERJE/$tag", message)
-    override fun logStackTraceWithMessage(tag: String, message: String, e: Exception) = Log.e("TERJE/$tag", message, e)
-    override fun logStackTrace(tag: String, e: Exception) = Log.e("TERJE/$tag", e.message, e)
+    override fun logError(tag: String, message: String) { Log.e("TERJE/$tag", message) }
+    override fun logWarn(tag: String, message: String) { Log.w("TERJE/$tag", message) }
+    override fun logInfo(tag: String, message: String) { Log.i("TERJE/$tag", message) }
+    override fun logDebug(tag: String, message: String) { Log.d("TERJE/$tag", message) }
+    override fun logVerbose(tag: String, message: String) { Log.v("TERJE/$tag", message) }
+    override fun logStackTraceWithMessage(tag: String, message: String, e: Exception) { Log.e("TERJE/$tag", message, e) }
+    override fun logStackTrace(tag: String, e: Exception) { Log.e("TERJE/$tag", e.message, e) }
 }
