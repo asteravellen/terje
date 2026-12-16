@@ -39,7 +39,6 @@ class AppLinuxEnvironment(context: Context) : LinuxEnvironment {
 
     /** Host-only variables required by the Android PRoot binary and its loader. */
     override fun environmentVariables(): Map<String, String> {
-        check(state() is EngineState.Ready) { "Linux environment is not ready" }
         val androidVariables = listOf(
             "ANDROID_DATA",
             "ANDROID_ROOT",
