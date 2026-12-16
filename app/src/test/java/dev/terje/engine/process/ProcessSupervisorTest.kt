@@ -43,7 +43,7 @@ class ProcessSupervisorTest {
             org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
                 LongRunningProcessSpec(
                     executable = "/bin/sh",
-                    arguments = listOf("-c", "echo\\u0000bad"),
+                    arguments = listOf("-c", "echo\u0000bad"),
                     workingDirectory = root
                 )
             }
