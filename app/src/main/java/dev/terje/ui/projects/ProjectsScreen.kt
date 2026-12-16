@@ -2,6 +2,7 @@ package dev.terje.ui.projects
 
 import android.os.Handler
 import android.os.Looper
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -56,12 +57,18 @@ fun ProjectsScreen() {
             importing = true
             message = "Importing archive…"
             importExecutor.execute {
-                val temporary = File.createTempFile("terje-project-", ".zip", context.cacheDir)
+                var temporary: File? = null
                 try {
+                    val displayName = context.contentResolver.query(
+                        uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getString(0) else null
+                    }?.substringBeforeLast('.') ?: "Imported project"
+                    temporary = File.createTempFile("terje-project-", ".zip", context.cacheDir)
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         temporary.outputStream().use { output -> input.copyTo(output) }
                     } ?: error("Unable to open selected archive")
-                    val imported = workspace.importZip(temporary, temporary.nameWithoutExtension)
+                    val imported = workspace.importZip(temporary, displayName)
                     mainHandler.post {
                         projects.add(0, imported)
                         message = "Imported ${imported.name} · ${imported.detectedStack}"
@@ -73,7 +80,7 @@ fun ProjectsScreen() {
                         importing = false
                     }
                 } finally {
-                    temporary.delete()
+                    temporary?.delete()
                 }
             }
         }
