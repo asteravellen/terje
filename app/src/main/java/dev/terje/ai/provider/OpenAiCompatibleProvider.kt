@@ -15,6 +15,7 @@ class OpenAiCompatibleProvider(
     override val displayName: String,
     private val baseUrl: String,
     private val apiKey: () -> String?,
+    private val requiresApiKey: Boolean = true,
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
@@ -22,7 +23,7 @@ class OpenAiCompatibleProvider(
 ) : AiProvider {
     override fun complete(request: ChatRequest): ChatResponse {
         val key = apiKey()?.takeIf { it.isNotBlank() }
-            ?: throw IOException("API key is not configured for $displayName")
+        if (requiresApiKey && key == null) throw IOException("API key is not configured for $displayName")
         val messages = JSONArray()
         request.messages.forEach { messages.put(JSONObject().put("role", it.role).put("content", it.content)) }
         val payload = JSONObject().put("model", request.model).put("messages", messages).put("stream", false)
@@ -30,8 +31,8 @@ class OpenAiCompatibleProvider(
         request.maxOutputTokens?.let { payload.put("max_tokens", it) }
         val httpRequest = Request.Builder()
             .url(baseUrl.trimEnd('/') + "/chat/completions")
-            .header("Authorization", "Bearer $key")
             .header("Content-Type", "application/json")
+            .apply { if (key != null) header("Authorization", "Bearer $key") }
             .post(payload.toString().toRequestBody("application/json".toMediaType()))
             .build()
         client.newCall(httpRequest).execute().use { response ->

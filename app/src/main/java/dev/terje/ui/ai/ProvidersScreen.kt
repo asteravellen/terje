@@ -30,7 +30,7 @@ import dev.terje.ai.provider.ProviderConfig
 import dev.terje.ai.provider.ProviderSettingsStore
 
 @Composable
-fun ProvidersScreen() {
+fun ProvidersScreen(onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val store = remember(context) { ProviderSettingsStore(context) }
     var selectedId by rememberSaveable { mutableStateOf("openai") }
@@ -42,7 +42,7 @@ fun ProvidersScreen() {
     val selected = ProviderCatalog.providers.first { it.id == selectedId }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("AI providers", style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {\n            Text("AI providers", style = MaterialTheme.typography.titleLarge)\n            if (onBack != null) Button(onClick = onBack) { Text("Back to AI") }\n        }
         Text(
             "Catalog entries are not all executable yet. The current chat adapter supports OpenAI-compatible endpoints; credentials are encrypted.",
             style = MaterialTheme.typography.bodySmall,

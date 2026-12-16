@@ -74,7 +74,7 @@ fun TerjeApp() {
                     0 -> TerminalHome(terminal, bootstrap)
                     1 -> ProjectsScreen()
                     1 -> ProjectsScreen()
-                    2 -> if (showProviderSettings) ProvidersScreen() else AIWorkspaceScreen { showProviderSettings = true }
+                    2 -> if (showProviderSettings) ProvidersScreen(onBack = { showProviderSettings = false }) else AIWorkspaceScreen { showProviderSettings = true }
                     else -> ToolsHome()
                 }
             }
