@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.termux.terminal.TerminalSession
 import dev.terje.core.model.EngineState
 import dev.terje.linux.LinuxTerminalLauncher
 
