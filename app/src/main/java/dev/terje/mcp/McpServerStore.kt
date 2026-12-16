@@ -3,10 +3,12 @@ package dev.terje.mcp
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import dev.terje.storage.SecretStore
 
 /** Persists non-secret MCP connection metadata. Authentication is not stored here. */
 class McpServerStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences("terje_mcp_servers", Context.MODE_PRIVATE)
+    private val secrets = SecretStore(context.applicationContext)
 
     fun all(): List<McpServerConfig> {
         val array = runCatching { JSONArray(preferences.getString("servers", "[]") ?: "[]") }
@@ -44,11 +46,19 @@ class McpServerStore(context: Context) {
         return updated
     }
 
+    fun saveBearerToken(serverId: String, token: String) {
+        require(serverId.isNotBlank())
+        if (token.isNotBlank()) secrets.put("mcp:" + serverId, token)
+    }
+
+    fun bearerToken(serverId: String): String? = secrets.get("mcp:" + serverId)
+
     @Synchronized
     fun remove(id: String): Boolean {
         val existing = all()
         if (existing.none { it.id == id }) return false
         persist(existing.filterNot { it.id == id })
+        secrets.remove("mcp:" + id)
         return true
     }
 
