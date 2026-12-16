@@ -220,7 +220,24 @@ Java_dev_terje_engine_terminal_PtyNative_nativeWait(
 
 extern "C" JNIEXPORT void JNICALL
 Java_dev_terje_engine_terminal_PtyNative_nativeClose(
-    JNIEnv*, jobject, jint fd
+    JNIEnv*, jobject, jint fd, jint process_id
 ) {
+    if (process_id > 0) {
+        kill(-process_id, SIGHUP);
+        int status = 0;
+        pid_t result = -1;
+        for (int attempt = 0; attempt < 20; ++attempt) {
+            result = waitpid(process_id, &status, WNOHANG);
+            if (result == process_id || (result < 0 && errno == ECHILD)) break;
+            struct timespec pause {0, 50 * 1000 * 1000};
+            nanosleep(&pause, nullptr);
+        }
+        if (result == 0) {
+            kill(-process_id, SIGKILL);
+            do {
+                result = waitpid(process_id, &status, 0);
+            } while (result < 0 && errno == EINTR);
+        }
+    }
     if (fd >= 0) close(fd);
 }
