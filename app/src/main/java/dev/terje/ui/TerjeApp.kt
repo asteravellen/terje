@@ -89,12 +89,13 @@ private fun TerminalHome(controller: LinuxTerminalController, bootstrap: LinuxBo
     var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var aiPanelOpen by rememberSaveable { mutableStateOf(false) }
+    var aiSettingsOpen by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Terminal", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { aiPanelOpen = true }) { Icon(Icons.Rounded.AutoAwesome, contentDescription = "Open AI assistant") }
+            IconButton(onClick = { aiPanelOpen = true }) { Icon(Icons.Rounded.SmartToy, contentDescription = "Open AI assistant") }
         }
         when (val state = controller.engineState) {
             EngineState.Missing -> {
@@ -188,8 +189,15 @@ private fun TerminalHome(controller: LinuxTerminalController, bootstrap: LinuxBo
         }
     }
     if (aiPanelOpen) {
-        ModalBottomSheet(onDismissRequest = { aiPanelOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            AIWorkspaceScreen(onConfigureProviders = { aiPanelOpen = false })
+        ModalBottomSheet(
+            onDismissRequest = { aiPanelOpen = false; aiSettingsOpen = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            if (aiSettingsOpen) {
+                ProvidersScreen(onBack = { aiSettingsOpen = false })
+            } else {
+                AIWorkspaceScreen(onConfigureProviders = { aiSettingsOpen = true })
+            }
         }
     }
 }
