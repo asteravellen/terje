@@ -6,6 +6,9 @@ import android.content.Context
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.termux.terminal.TerminalSession as EmulatorSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
@@ -59,6 +62,21 @@ class TerjeTerminalSessionClient(
 }
 
 class TerjeTerminalViewClient : TerminalViewClient {
+    var controlDown by mutableStateOf(false)
+        private set
+    var altDown by mutableStateOf(false)
+        private set
+    var shiftDown by mutableStateOf(false)
+        private set
+
+    fun toggleControl() { controlDown = !controlDown }
+    fun toggleAlt() { altDown = !altDown }
+    fun toggleShift() { shiftDown = !shiftDown }
+    fun clearModifiers() {
+        controlDown = false
+        altDown = false
+        shiftDown = false
+    }
     override fun onScale(scale: Float): Float = scale
     override fun onSingleTapUp(e: MotionEvent) = Unit
     override fun shouldBackButtonBeMappedToEscape(): Boolean = false
@@ -69,9 +87,9 @@ class TerjeTerminalViewClient : TerminalViewClient {
     override fun onKeyDown(keyCode: Int, e: KeyEvent, session: EmulatorSession): Boolean = false
     override fun onKeyUp(keyCode: Int, e: KeyEvent): Boolean = false
     override fun onLongPress(event: MotionEvent): Boolean = false
-    override fun readControlKey(): Boolean = false
-    override fun readAltKey(): Boolean = false
-    override fun readShiftKey(): Boolean = false
+    override fun readControlKey(): Boolean = controlDown
+    override fun readAltKey(): Boolean = altDown
+    override fun readShiftKey(): Boolean = shiftDown
     override fun readFnKey(): Boolean = false
     override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: EmulatorSession): Boolean = false
     override fun onEmulatorSet() = Unit
