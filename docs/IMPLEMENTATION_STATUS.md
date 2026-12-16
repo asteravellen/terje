@@ -11,7 +11,7 @@ This document distinguishes committed source code from a validated end-user capa
 - Workspace file service with canonical path boundaries, bounded reads/writes, and symlink escape checks.
 - Linux rootfs manifest model, HTTPS bootstrap downloader, SHA-256 verifier, gzip-tar extraction with traversal guards, and transactional installer.
 - PRoot argument builder, APK package-manager adapter, and Linux terminal launcher contract.
-- Language runtime catalog and runtime inspection primitive.
+- Alpine APK-backed runtime catalog for 22 initial toolchain entries (Python, Node.js/npm, Clang/LLVM, GCC/G++, Go, Rust/Cargo, Java runtime/compiler, Bash, PHP, Ruby, Lua, Perl, CMake, Make, Git, Ninja, pkgconf), runtime search, and runtime inspection primitive. Package installation is wired through the existing APK adapter; package availability and successful execution still require rootfs/device verification.
 - Project setup planner and approval-gated PRoot command executor.
 - OpenAI-compatible chat-completions adapter, provider registry, and protocol-aware provider catalog metadata.
 - AI planning-only coordinator, workspace read/list/write tool handlers, tool registry, approval policy, and append-only audit log.
