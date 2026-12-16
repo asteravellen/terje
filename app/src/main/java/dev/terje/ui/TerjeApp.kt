@@ -19,6 +19,7 @@ import dev.terje.engine.terminal.LinuxTerminalController
 import dev.terje.engine.terminal.TerminalSessionHandle
 import dev.terje.linux.LinuxBootstrapManager
 import dev.terje.ui.ai.ProvidersScreen
+import dev.terje.ui.ai.AIWorkspaceScreen
 import dev.terje.ui.projects.ProjectsScreen
 import dev.terje.ui.runtimes.LanguageCatalogScreen
 import dev.terje.ui.runtimes.RuntimeCatalogScreen
@@ -34,6 +35,7 @@ fun TerjeApp() {
     val terminal = remember(context) { LinuxTerminalController(context) }
     val bootstrap = remember(context) { LinuxBootstrapManager(context) }
     var destination by rememberSaveable { mutableIntStateOf(0) }
+    var showProviderSettings by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -71,7 +73,8 @@ fun TerjeApp() {
                 when (destination) {
                     0 -> TerminalHome(terminal, bootstrap)
                     1 -> ProjectsScreen()
-                    2 -> ProvidersScreen()
+                    1 -> ProjectsScreen()
+                    2 -> if (showProviderSettings) ProvidersScreen() else AIWorkspaceScreen { showProviderSettings = true }
                     else -> ToolsHome()
                 }
             }
