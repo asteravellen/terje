@@ -7,10 +7,10 @@ import org.junit.Test
 
 class LanguageCatalogTest {
     @Test
-    fun catalogContainsTwoHundredUniqueTargets() {
-        assertEquals(200, LanguageCatalog.languages.size)
-        assertEquals(200, LanguageCatalog.languages.map { it.id }.toSet().size)
-        assertEquals(200, LanguageCatalog.languages.map { it.name }.toSet().size)
+    fun catalogContainsFiveHundredUniqueTargets() {
+        assertEquals(500, LanguageCatalog.languages.size)
+        assertEquals(500, LanguageCatalog.languages.map { it.id }.toSet().size)
+        assertEquals(500, LanguageCatalog.languages.map { it.name }.toSet().size)
     }
 
     @Test
