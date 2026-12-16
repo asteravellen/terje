@@ -28,7 +28,6 @@ import dev.terje.ai.provider.ChatMessage
 import dev.terje.ai.provider.ChatRequest
 import dev.terje.ai.provider.ConfiguredProviderFactory
 import dev.terje.ai.provider.ProviderCatalog
-import dev.terje.ai.provider.ProviderProtocol
 import dev.terje.ai.provider.ProviderSettingsStore
 import dev.terje.storage.SecretStore
 import java.util.concurrent.Executors
@@ -151,13 +150,13 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                         val providerKey = key.orEmpty()
                         val history = messages.map { ChatMessage(it.role, it.content) } + ChatMessage("user", text)
                         messages.add(UiChatMessage("user", text))
+                        val assistantIndex = messages.size
+                        messages.add(UiChatMessage("assistant", ""))
                         draft = ""
                         busy = true
                         error = null
+                        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
                         aiExecutor.execute {
-                            val assistantIndex = messages.size
-                            messages.add(UiChatMessage("assistant", ""))
-                            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
                             val result = runCatching {
                                 ConfiguredProviderFactory.create(
                                     config, requireNotNull(descriptor), providerKey
@@ -170,20 +169,26 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                                     }
                                 }
                             }
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            mainHandler.post {
                                 result.fold(
                                     onSuccess = { response ->
                                         if (assistantIndex in messages.indices) {
+                                            if (response.content.isBlank()) messages.removeAt(assistantIndex)
+                                            else messages[assistantIndex] = UiChatMessage("assistant", response.content)
+                                        }
                                     },
                                     onFailure = { failure ->
                                         error = failure.message ?: "AI request failed."
-                                        if (assistantIndex in messages.indices && messages[assistantIndex].content.isBlank()) messages.removeAt(assistantIndex)
+                                        if (assistantIndex in messages.indices && messages[assistantIndex].content.isBlank()) {
+                                            messages.removeAt(assistantIndex)
+                                        }
                                         draft = text
                                     }
                                 )
                                 busy = false
                             }
                         }
+                    }
                     },
                     enabled = !busy && draft.isNotBlank() && selected != null && supported
                 ) { Text("Send") }
