@@ -2,13 +2,10 @@ package dev.terje.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -29,8 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -111,7 +106,7 @@ fun TerjeApp() {
 private fun WorkspaceHome() {
     Text("Workspace", style = MaterialTheme.typography.titleLarge)
     StatusCard("Linux environment", "Not installed", "Bootstrap integration is not implemented yet.")
-    StatusCard("AI providers", "Not connected", "Provider adapters and secure key storage are planned.")
+    StatusCard("AI integrations", "Provider core available", "Provider adapters are being connected to model selection, credentials, and agent workflows.")
     StatusCard("Project workspace", "ZIP import available", "Import archives into app-private storage and detect common project stacks.")
 }
 
