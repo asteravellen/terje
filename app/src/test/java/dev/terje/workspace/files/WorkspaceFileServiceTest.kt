@@ -1,0 +1,40 @@
+package dev.terje.workspace.files
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+
+class WorkspaceFileServiceTest {
+    @Test fun writesAndReadsWorkspaceFile() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        try {
+            val service = WorkspaceFileService(root)
+            service.writeText("src/main.kt", "fun main() = Unit")
+            assertEquals("fun main() = Unit", service.readText("src/main.kt"))
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun rejectsParentTraversal() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        try {
+            val service = WorkspaceFileService(root)
+            assertThrows(IllegalArgumentException::class.java) {
+                service.readText("../outside.txt")
+            }
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun rejectsSymlinkEscape() {
+        val root = Files.createTempDirectory("terje-files").toFile()
+        val outside = File.createTempFile("terje-outside", ".txt")
+        try {
+            Files.createSymbolicLink(File(root, "escape").toPath(), outside.toPath())
+            val service = WorkspaceFileService(root)
+            assertThrows(IllegalArgumentException::class.java) {
+                service.readText("escape")
+            }
+        } finally { root.deleteRecursively(); outside.delete() }
+    }
+}
