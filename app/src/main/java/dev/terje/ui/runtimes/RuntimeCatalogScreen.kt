@@ -82,7 +82,7 @@ fun RuntimeCatalogScreen() {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(enabled = linux is EngineState.Ready && !working, onClick = {
                                 perform(runtime.id, if (status?.installed == true) "Reinstall" else "Install") {
-                                    if (status?.installed == true) manager.uninstall(runtime.id) else manager.install(runtime.id)
+                                    manager.install(runtime.id)
                                 }
                             }) { Text(if (status?.installed == true) "Reinstall" else "Install") }
                             TextButton(enabled = linux is EngineState.Ready && !working, onClick = {
