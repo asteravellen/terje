@@ -47,7 +47,7 @@ fun ProvidersScreen(onBack: (() -> Unit)? = null) {
             if (onBack != null) Button(onClick = onBack) { Text("Back to AI") }
         }
         Text(
-            "Catalog entries are not all executable yet. The current chat adapter supports OpenAI-compatible endpoints; credentials are encrypted.",
+            "Supports OpenAI-compatible, Anthropic Messages, and Gemini APIs. Ollama supports a local endpoint without a key; credentials are encrypted.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -86,7 +86,7 @@ fun ProvidersScreen(onBack: (() -> Unit)? = null) {
             modifier = Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
         OutlinedTextField(value = model, onValueChange = { model = it },
             modifier = Modifier.fillMaxWidth(), label = { Text("Default model") }, singleLine = true)
-        if (selected.requiresApiKey) {
+        if (selected.requiresApiKey || selected.id == "custom") {
             OutlinedTextField(value = apiKey, onValueChange = { apiKey = it },
                 modifier = Modifier.fillMaxWidth(), label = { Text("API key") }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation())
