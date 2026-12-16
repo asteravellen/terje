@@ -10,7 +10,10 @@ class ProcessExecutor {
         val started = System.nanoTime()
         val process = ProcessBuilder(listOf(spec.executable) + spec.arguments)
             .directory(spec.workingDirectory)
-            .apply { environment().putAll(spec.environment) }
+            .apply {
+                if (!spec.inheritHostEnvironment) environment().clear()
+                environment().putAll(spec.environment)
+            }
             .start()
         val stdout = BoundedCollector(spec.outputLimitBytes)
         val stderr = BoundedCollector(spec.outputLimitBytes)
