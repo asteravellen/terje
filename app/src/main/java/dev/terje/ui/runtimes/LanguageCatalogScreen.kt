@@ -34,7 +34,7 @@ fun LanguageCatalogScreen() {
     ) {
         Text("Language ecosystem", style = MaterialTheme.typography.titleLarge)
         Text(
-            "200 language and DSL targets. Catalog entries are planned, not installable until verified.",
+            "500 language, dialect, markup, query, shell and DSL targets. Catalog entries are planned, not installable until verified.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
