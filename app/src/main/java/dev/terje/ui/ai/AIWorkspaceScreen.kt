@@ -28,7 +28,6 @@ import dev.terje.ai.provider.ChatMessage
 import dev.terje.ai.provider.ChatRequest
 import dev.terje.ai.provider.ConfiguredProviderFactory
 import dev.terje.ai.provider.ProviderCatalog
-import dev.terje.ai.provider.ProviderProtocol
 import dev.terje.ai.provider.ProviderSettingsStore
 import dev.terje.storage.SecretStore
 import java.util.concurrent.Executors
@@ -151,22 +150,38 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                         val providerKey = key.orEmpty()
                         val history = messages.map { ChatMessage(it.role, it.content) } + ChatMessage("user", text)
                         messages.add(UiChatMessage("user", text))
+                        val assistantIndex = messages.size
+                        messages.add(UiChatMessage("assistant", ""))
                         draft = ""
                         busy = true
                         error = null
+                        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
                         aiExecutor.execute {
                             val result = runCatching {
                                 ConfiguredProviderFactory.create(
                                     config, requireNotNull(descriptor), providerKey
-                                ).complete(ChatRequest(config.defaultModel, history))
+                                ).stream(ChatRequest(config.defaultModel, history)) { delta ->
+                                    mainHandler.post {
+                                        if (assistantIndex in messages.indices) {
+                                            val current = messages[assistantIndex]
+                                            messages[assistantIndex] = current.copy(content = current.content + delta)
+                                        }
+                                    }
+                                }
                             }
-                            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            mainHandler.post {
                                 result.fold(
                                     onSuccess = { response ->
-                                        messages.add(UiChatMessage("assistant", response.content))
+                                        if (assistantIndex in messages.indices) {
+                                            if (response.content.isBlank()) messages.removeAt(assistantIndex)
+                                            else messages[assistantIndex] = UiChatMessage("assistant", response.content)
+                                        }
                                     },
                                     onFailure = { failure ->
                                         error = failure.message ?: "AI request failed."
+                                        if (assistantIndex in messages.indices && messages[assistantIndex].content.isBlank()) {
+                                            messages.removeAt(assistantIndex)
+                                        }
                                         draft = text
                                     }
                                 )

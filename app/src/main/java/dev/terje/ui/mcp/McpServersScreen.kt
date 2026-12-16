@@ -133,6 +133,7 @@ fun McpServersScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tool.definition.name, style = MaterialTheme.typography.titleSmall)
                     Text(tool.definition.description, style = MaterialTheme.typography.bodySmall)
+                        Text("Input schema: " + tool.inputSchemaJson, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("This tool sends a request to an external MCP server. Review the arguments and approve this invocation explicitly.")
                     OutlinedTextField(
                         value = arguments,
