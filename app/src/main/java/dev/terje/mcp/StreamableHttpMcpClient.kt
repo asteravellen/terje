@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class StreamableHttpMcpClient(
     private val config: McpServerConfig,
+    private val bearerToken: String? = null,
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
@@ -107,6 +108,7 @@ class StreamableHttpMcpClient(
                 .url(config.endpoint)
                 .header("MCP-Protocol-Version", PROTOCOL_VERSION)
                 .header("Mcp-Session-Id", current)
+                .apply { bearerToken?.takeIf { it.isNotBlank() }?.let { header("Authorization", "Bearer " + it) } }
                 .delete()
                 .build()
             runCatching { client.newCall(request).execute().use { } }
@@ -141,6 +143,7 @@ class StreamableHttpMcpClient(
             .header("Accept", "application/json, text/event-stream")
             .header("Content-Type", "application/json")
             .header("MCP-Protocol-Version", PROTOCOL_VERSION)
+            .apply { bearerToken?.takeIf { it.isNotBlank() }?.let { header("Authorization", "Bearer " + it) } }
             .post(body)
         sessionId?.let { builder.header("Mcp-Session-Id", it) }
         client.newCall(builder.build()).execute().use { response ->
