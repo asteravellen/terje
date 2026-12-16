@@ -7,6 +7,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import okio.BufferedSource
 import java.util.concurrent.TimeUnit
 
 /** Adapter for OpenAI-compatible chat-completions APIs. */
@@ -53,4 +54,48 @@ class OpenAiCompatibleProvider(
             )
         }
     }
+    override fun stream(request: ChatRequest, onDelta: (String) -> Unit): ChatResponse {
+        val key = apiKey()?.takeIf { it.isNotBlank() }
+        if (requiresApiKey && key == null) throw IOException("API key is not configured for " + displayName)
+        val messages = JSONArray()
+        request.messages.forEach { messages.put(JSONObject().put("role", it.role).put("content", it.content)) }
+        val payload = JSONObject().put("model", request.model).put("messages", messages).put("stream", true)
+        request.temperature?.let { payload.put("temperature", it) }
+        request.maxOutputTokens?.let { payload.put("max_tokens", it) }
+        val httpRequest = Request.Builder()
+            .url(baseUrl.trimEnd('/') + "/chat/completions")
+            .header("Content-Type", "application/json")
+            .header("Accept", "text/event-stream")
+            .apply { if (key != null) header("Authorization", "Bearer " + key) }
+            .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        client.newCall(httpRequest).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException(displayName + " HTTP " + response.code + ": " + response.body?.string().orEmpty().take(2000))
+            }
+            val source: BufferedSource = response.body?.source() ?: throw IOException("Provider returned an empty stream")
+            val content = StringBuilder()
+            var responseId: String? = null
+            var responseModel: String? = null
+            while (!source.exhausted()) {
+                val line = source.readUtf8Line() ?: break
+                if (!line.startsWith("data:")) continue
+                val data = line.removePrefix("data:").trim()
+                if (data.isBlank()) continue
+                if (data == "[DONE]") break
+                val event = runCatching { JSONObject(data) }.getOrNull() ?: continue
+                if (responseId == null) responseId = event.optString("id").takeIf(String::isNotBlank)
+                if (responseModel == null) responseModel = event.optString("model").takeIf(String::isNotBlank)
+                val choices = event.optJSONArray("choices") ?: continue
+                val delta = choices.optJSONObject(0)?.optJSONObject("delta")
+                val piece = delta?.optString("content").orEmpty()
+                if (piece.isNotEmpty()) {
+                    content.append(piece)
+                    onDelta(piece)
+                }
+            }
+            return ChatResponse(responseId, responseModel, content.toString(), null, null)
+        }
+    }
+
 }

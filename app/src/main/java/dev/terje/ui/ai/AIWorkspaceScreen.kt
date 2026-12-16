@@ -155,18 +155,29 @@ fun AIWorkspaceScreen(onConfigureProviders: () -> Unit) {
                         busy = true
                         error = null
                         aiExecutor.execute {
+                            val assistantIndex = messages.size
+                            messages.add(UiChatMessage("assistant", ""))
+                            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
                             val result = runCatching {
                                 ConfiguredProviderFactory.create(
                                     config, requireNotNull(descriptor), providerKey
-                                ).complete(ChatRequest(config.defaultModel, history))
+                                ).stream(ChatRequest(config.defaultModel, history)) { delta ->
+                                    mainHandler.post {
+                                        if (assistantIndex in messages.indices) {
+                                            val current = messages[assistantIndex]
+                                            messages[assistantIndex] = current.copy(content = current.content + delta)
+                                        }
+                                    }
+                                }
                             }
                             android.os.Handler(android.os.Looper.getMainLooper()).post {
                                 result.fold(
                                     onSuccess = { response ->
-                                        messages.add(UiChatMessage("assistant", response.content))
+                                        if (assistantIndex in messages.indices) {
                                     },
                                     onFailure = { failure ->
                                         error = failure.message ?: "AI request failed."
+                                        if (assistantIndex in messages.indices && messages[assistantIndex].content.isBlank()) messages.removeAt(assistantIndex)
                                         draft = text
                                     }
                                 )
