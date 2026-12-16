@@ -3,6 +3,7 @@ package dev.terje.workspace.files
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 data class WorkspaceEntry(
     val name: String,
@@ -22,14 +23,15 @@ class WorkspaceFileService(
 
     fun list(relativePath: String = ""): List<WorkspaceEntry> {
         val directory = resolve(relativePath)
-        require(directory.isDirectory) { "Path is not a directory" }
+        require(directory.isDirectory && !Files.isSymbolicLink(directory.toPath())) { "Path is not a directory" }
         return directory.listFiles()?.mapNotNull { file ->
             val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@mapNotNull null
             if (canonical != root && !canonical.path.startsWith(root.path + File.separator)) return@mapNotNull null
+            val isDirectory = Files.isDirectory(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)
             WorkspaceEntry(
                 file.name,
-                root.toPath().relativize(file.toPath()).toString(),
-                Files.isDirectory(file.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS),
+                root.toPath().relativize(file.toPath()).toString().replace(File.separatorChar, '/'),
+                isDirectory,
                 if (file.isFile && !Files.isSymbolicLink(file.toPath())) file.length() else 0L
             )
         }?.sortedWith(compareBy<WorkspaceEntry> { !it.directory }.thenBy { it.name.lowercase() }).orEmpty()
@@ -37,7 +39,7 @@ class WorkspaceFileService(
 
     fun readText(relativePath: String): String {
         val file = resolve(relativePath)
-        require(file.isFile) { "Path is not a file" }
+        require(file.isFile && !Files.isSymbolicLink(file.toPath())) { "Path is not a regular file" }
         if (file.length() > maxReadBytes) throw IOException("File exceeds read limit")
         return file.readText(Charsets.UTF_8)
     }
@@ -46,15 +48,52 @@ class WorkspaceFileService(
         require(content.toByteArray(Charsets.UTF_8).size <= maxWriteBytes) { "Content exceeds write limit" }
         val destination = resolve(relativePath)
         require(destination != root) { "Cannot overwrite workspace root" }
-        destination.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory") }
+        require(!Files.isSymbolicLink(destination.toPath())) { "Cannot write through symbolic links" }
+        destination.parentFile?.let {
+            if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory")
+            require(isInsideRoot(it.canonicalFile)) { "Parent directory escapes workspace" }
+        }
         val temporary = File(destination.parentFile, destination.name + ".terje-tmp")
         try {
             temporary.writeText(content, Charsets.UTF_8)
-            if (destination.exists() && !destination.delete()) throw IOException("Cannot replace destination")
-            if (!temporary.renameTo(destination)) throw IOException("Cannot finalize file write")
+            try {
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
         } finally {
             temporary.delete()
         }
+    }
+
+    fun createFile(relativePath: String) {
+        val target = resolve(relativePath)
+        require(target != root) { "Cannot create a file at workspace root" }
+        target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory") }
+        require(isInsideRoot(target.parentFile.canonicalFile)) { "Parent directory escapes workspace" }
+        if (!target.createNewFile()) throw IOException("An entry with this name already exists")
+    }
+
+    fun createDirectory(relativePath: String) {
+        val target = resolve(relativePath)
+        require(target != root) { "Cannot create a directory at workspace root" }
+        target.parentFile?.let { if (!it.exists() && !it.mkdirs()) throw IOException("Cannot create parent directory") }
+        require(isInsideRoot(target.parentFile.canonicalFile)) { "Parent directory escapes workspace" }
+        if (!target.mkdir()) throw IOException("Unable to create directory; it may already exist")
+    }
+
+    fun rename(relativePath: String, newName: String): String {
+        require(newName.isNotBlank() && newName != "." && newName != ".." &&
+            !newName.contains('/') && !newName.contains('\\') && !newName.contains('\u0000')) {
+            "Enter a valid file or folder name"
+        }
+        val source = resolve(relativePath)
+        require(source != root && source.exists()) { "Source entry does not exist" }
+        require(!Files.isSymbolicLink(source.toPath())) { "Renaming symbolic links is not supported" }
+        val destination = File(source.parentFile, newName)
+        require(!destination.exists()) { "An entry with this name already exists" }
+        if (!source.renameTo(destination)) throw IOException("Unable to rename entry")
+        return root.toPath().relativize(destination.toPath()).toString().replace(File.separatorChar, '/')
     }
 
     fun delete(relativePath: String) {
@@ -68,9 +107,10 @@ class WorkspaceFileService(
             "Path must remain inside the workspace"
         }
         val resolved = File(root, relativePath).canonicalFile
-        require(resolved == root || resolved.path.startsWith(root.path + File.separator)) {
-            "Path escapes workspace root"
-        }
+        require(isInsideRoot(resolved)) { "Path escapes workspace root" }
         return resolved
     }
+
+    private fun isInsideRoot(file: File): Boolean =
+        file == root || file.path.startsWith(root.path + File.separator)
 }
