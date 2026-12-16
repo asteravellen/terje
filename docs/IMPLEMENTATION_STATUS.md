@@ -6,8 +6,8 @@ This document distinguishes committed source code from a validated end-user capa
 - Android application module, Jetpack Compose entry point, dark theme, and native navigation.
 - Termux terminal-view/terminal-emulator integration, Kotlin terminal clients, session factory, and terminal pane. The maintained terminal library owns PTY creation, resizing, stream handling, and ANSI emulation.
 - Bounded process execution with timeout, output caps, and explicit child environment.
-- Long-running process supervision and loopback preview process/readiness lifecycle.
-- App-private project workspace, ZIP import UI, persistent project metadata, ZIP traversal/size guards, and stack detection.
+- Long-running process supervision with bounded concurrency/history, strict argument/environment validation, and loopback preview process/readiness lifecycle.
+- App-private project workspace, ZIP import UI, persistent project metadata, ZIP traversal/size guards, duplicate/collision rejection, and stack detection.
 - Workspace file service with canonical path boundaries, bounded reads/writes, and symlink escape checks.
 - Linux rootfs manifest model, HTTPS bootstrap downloader, SHA-256 verifier, gzip-tar extraction with traversal guards, and transactional installer.
 - PRoot argument builder, APK package-manager adapter, and Linux terminal launcher contract.
@@ -32,5 +32,10 @@ This document distinguishes committed source code from a validated end-user capa
 - MCP transports, initialization, capability discovery, and per-tool consent.
 - Agent planning-to-tool loop connected to a live provider, with approval UI, cancellation, and recovery.
 - Physical-device, battery, storage, performance, and long-session stress validation.
+
+## Latest CI evidence
+- Run `49884160732` passed native ARM64 PRoot build, unit tests, debug APK assembly, and artifact upload on commit `9fdd9872e42fe30b05657109e01864ecde103448`.
+- Subsequent process/archive hardening changes require a new green CI run before those changes are considered build-verified.
+- CI success does not replace physical-device testing.
 
 A source foundation is not a shipped capability. Do not mark items complete until CI and target-device validation pass.
