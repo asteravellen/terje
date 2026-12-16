@@ -82,11 +82,15 @@ class ProcessSupervisor {
                     synchronized(buffer) {
                         val remaining = (limit - buffer.size()).coerceAtLeast(0).toInt()
                         if (remaining > 0) {
-                            buffer.write(prefixBytes, 0, minOf(prefixBytes.size, remaining))
+                            val prefixWritten = minOf(prefixBytes.size, remaining)
+                            buffer.write(prefixBytes, 0, prefixWritten)
                             val afterPrefix = (limit - buffer.size()).coerceAtLeast(0).toInt()
-                            buffer.write(bytes, 0, minOf(count, afterPrefix))
+                            val contentWritten = minOf(count, afterPrefix)
+                            buffer.write(bytes, 0, contentWritten)
+                            if (contentWritten < count || prefixWritten < prefixBytes.size) truncated = true
+                        } else {
+                            truncated = true
                         }
-                        if (count > remaining) truncated = true
                     }
                 }
             }
