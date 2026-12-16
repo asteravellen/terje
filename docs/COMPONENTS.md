@@ -7,7 +7,7 @@ The current Android host is one Gradle application module. Kotlin package bounda
 | core/model | Domain models and operation states |
 | storage | App-private paths and encrypted credentials |
 | linux | Linux rootfs contract and verified bootstrap metadata |
-| engine/terminal | PTY bridge and terminal session lifecycle |
+| engine/terminal | Termux-backed PTY session lifecycle and terminal client callbacks |
 | engine/process | Bounded process execution primitives |
 | runtime | Language runtime catalog |
 | workspace | ZIP import safety and project stack detection |
