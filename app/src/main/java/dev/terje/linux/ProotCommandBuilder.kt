@@ -42,6 +42,14 @@ class ProotCommandBuilder(
         val arguments = mutableListOf("-0", "-r", canonicalRoot.absolutePath, "-w", workingDirectory)
         bindMounts.forEach { mount ->
             require(mount.hostPath.exists()) { "Bind mount source does not exist: ${mount.hostPath}" }
+            val guestMount = File(canonicalRoot, mount.guestPath.removePrefix("/")).canonicalFile
+            require(guestMount.path == canonicalRoot.path ||
+                guestMount.path.startsWith(canonicalRoot.path + File.separator)) {
+                "Bind mount target escapes the Linux root filesystem"
+            }
+            if (!guestMount.exists() && !guestMount.mkdirs()) {
+                throw IllegalStateException("Cannot create guest bind mount target: ${mount.guestPath}")
+            }
             arguments += "-b"
             arguments += "${mount.hostPath.absolutePath}:${mount.guestPath}"
         }
