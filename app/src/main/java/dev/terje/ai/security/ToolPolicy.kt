@@ -9,7 +9,7 @@ sealed interface ToolDecision {
 class ToolPolicy {
     fun evaluate(tool: AgentTool, approvedForThisInvocation: Boolean): ToolDecision {
         if (tool.name.isBlank()) return ToolDecision.Denied("Tool name is empty")
-        if (tool.risk == ToolRisk.DESTRUCTIVE && !approvedForThisInvocation) {
+        if (tool.risk in setOf(ToolRisk.DESTRUCTIVE, ToolRisk.EXECUTION, ToolRisk.NETWORK) && !approvedForThisInvocation) {
             return ToolDecision.RequiresApproval("Destructive action requires explicit approval")
         }
         if (tool.requiresApproval && !approvedForThisInvocation) {
