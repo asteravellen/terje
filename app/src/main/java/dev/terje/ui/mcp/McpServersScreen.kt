@@ -34,6 +34,9 @@ import dev.terje.mcp.McpServerStore
 import dev.terje.mcp.McpToolBridge
 import dev.terje.mcp.McpTransport
 import dev.terje.mcp.StreamableHttpMcpClient
+import dev.terje.ai.security.FileAuditLog
+import dev.terje.storage.WorkspacePaths
+import java.io.File
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
@@ -44,6 +47,7 @@ private val mcpHandler = Handler(Looper.getMainLooper())
 fun McpServersScreen() {
     val context = LocalContext.current
     val store = remember(context) { McpServerStore(context) }
+    val auditLog = remember(context) { FileAuditLog(File(WorkspacePaths(context).logs, "mcp-tools.jsonl")) }
     var servers by remember { mutableStateOf(store.all()) }
     var name by remember { mutableStateOf("") }
     var endpoint by remember { mutableStateOf("") }
@@ -56,7 +60,7 @@ fun McpServersScreen() {
     var arguments by remember { mutableStateOf("{}") }
     var invocationResult by remember { mutableStateOf<String?>(null) }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(client) {
         onDispose {
             val active = client
             if (active != null) mcpWorker.execute { runCatching { active.disconnect() } }
@@ -73,7 +77,7 @@ fun McpServersScreen() {
         mcpWorker.execute {
             val result = runCatching {
                 val newClient = StreamableHttpMcpClient(server)
-                val newBridge = McpToolBridge(server.id, newClient)
+                val newBridge = McpToolBridge(server.id, newClient, auditLog = auditLog)
                 val discovered = newBridge.connectAndDiscover()
                 Triple(newClient, newBridge, discovered)
             }
