@@ -56,8 +56,8 @@ class ProcessSupervisorTest {
         try {
             val id = supervisor.start(
                 LongRunningProcessSpec(
-                    executable = "/bin/sh",
-                    arguments = listOf("-c", "sleep 5"),
+                    executable = "/bin/sleep",
+                    arguments = listOf("5"),
                     workingDirectory = root,
                     environment = mapOf("PATH" to "/bin:/usr/bin")
                 )
