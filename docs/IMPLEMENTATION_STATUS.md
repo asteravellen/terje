@@ -4,8 +4,7 @@ This document distinguishes committed source code from a validated end-user capa
 
 ## Implemented source foundations
 - Android application module, Jetpack Compose entry point, dark theme, and native navigation.
-- Termux terminal-view/terminal-emulator integration, Kotlin terminal clients, session factory, and terminal pane.
-- Native C++ PTY bridge source retained as an additional low-level implementation path.
+- Termux terminal-view/terminal-emulator integration, Kotlin terminal clients, session factory, and terminal pane. The maintained terminal library owns PTY creation, resizing, stream handling, and ANSI emulation.
 - Bounded process execution with timeout, output caps, and explicit child environment.
 - Long-running process supervision and loopback preview process/readiness lifecycle.
 - App-private project workspace, ZIP import UI, persistent project metadata, ZIP traversal/size guards, and stack detection.
