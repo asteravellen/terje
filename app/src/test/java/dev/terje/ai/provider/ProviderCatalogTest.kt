@@ -22,4 +22,19 @@ class ProviderCatalogTest {
         }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
     }
+    @Test fun factorySelectsNativeProtocolAdapters() {
+        val anthropic = ProviderCatalog.providers.first { it.id == "anthropic" }
+        val gemini = ProviderCatalog.providers.first { it.id == "gemini" }
+        val anthropicConfig = ProviderConfig("anthropic", "Anthropic", anthropic.defaultBaseUrl, "claude-sonnet", "secret:a")
+        val geminiConfig = ProviderConfig("gemini", "Gemini", gemini.defaultBaseUrl, "gemini-flash", "secret:g")
+        assertTrue(ConfiguredProviderFactory.create(anthropicConfig, anthropic, "key") is NativeProtocolProvider)
+        assertTrue(ConfiguredProviderFactory.create(geminiConfig, gemini, "key") is NativeProtocolProvider)
+    }
+
+    @Test fun factoryAllowsUnauthenticatedLocalProvider() {
+        val local = ProviderCatalog.providers.first { it.id == "ollama" }
+        val config = ProviderConfig("ollama", "Ollama", local.defaultBaseUrl, "llama3.2", "secret:ollama")
+        assertTrue(ConfiguredProviderFactory.create(config, local, null) is OpenAiCompatibleProvider)
+    }
+
 }
