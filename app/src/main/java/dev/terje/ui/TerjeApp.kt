@@ -22,6 +22,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import dev.terje.core.model.EngineState
 import dev.terje.engine.terminal.LinuxTerminalController
+import dev.terje.linux.LinuxBootstrapManager
 import dev.terje.ui.terminal.TerminalPane
 import dev.terje.ui.projects.ProjectsScreen
+import java.util.concurrent.Executors
 
 private data class Destination(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -45,6 +49,7 @@ private data class Destination(val label: String, val icon: androidx.compose.ui.
 fun TerjeApp() {
     val context = LocalContext.current
     val terminalController = remember(context) { LinuxTerminalController(context) }
+    val bootstrapManager = remember(context) { LinuxBootstrapManager(context) }
     val destinations = listOf(
         Destination("Workspace", Icons.Rounded.Code),
         Destination("Projects", Icons.Rounded.FolderOpen),
@@ -93,7 +98,7 @@ fun TerjeApp() {
             }
 
             when (selected) {
-                0 -> WorkspaceHome()
+                0 -> WorkspaceHome(bootstrapManager, terminalController)
                 1 -> ProjectsScreen()
                 2 -> TerminalHome(terminalController)
                 else -> SettingsHome()
@@ -103,11 +108,58 @@ fun TerjeApp() {
 }
 
 @Composable
-private fun WorkspaceHome() {
-    Text("Workspace", style = MaterialTheme.typography.titleLarge)
-    StatusCard("Linux environment", "Not installed", "Bootstrap integration is not implemented yet.")
-    StatusCard("AI integrations", "Provider core available", "Provider adapters are being connected to model selection, credentials, and agent workflows.")
-    StatusCard("Project workspace", "ZIP import available", "Import archives into app-private storage and detect common project stacks.")
+private fun WorkspaceHome(
+    bootstrapManager: LinuxBootstrapManager,
+    terminalController: LinuxTerminalController
+) {
+    var installing by remember { mutableStateOf(false) }
+    var installMessage by remember { mutableStateOf<String?>(null) }
+    val worker = remember { Executors.newSingleThreadExecutor() }
+    val main = remember { Handler(Looper.getMainLooper()) }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Workspace", style = MaterialTheme.typography.titleLarge)
+
+        when (val state = terminalController.engineState) {
+            EngineState.Missing -> {
+                StatusCard("Linux environment", "Not installed", "Install the Alpine ARM64 userspace to enable a real Linux shell and package manager.")
+                Button(
+                    onClick = {
+                        installing = true
+                        installMessage = "Downloading checksum, verifying archive, and installing Alpine Linux…"
+                        worker.execute {
+                            val result = runCatching { bootstrapManager.installAlpineArm64() }
+                            main.post {
+                                installing = false
+                                installMessage = result.fold(
+                                    { "Linux root filesystem installed at ${it.absolutePath}" },
+                                    { it.message ?: "Linux installation failed" }
+                                )
+                                terminalController.refresh()
+                            }
+                        }
+                    },
+                    enabled = !installing
+                ) { Text(if (installing) "Installing…" else "Install Alpine Linux") }
+            }
+            EngineState.Installing -> StatusCard("Linux environment", "Installing", "Preparing the Linux root filesystem.")
+            is EngineState.Failed -> StatusCard("Linux environment", "Setup incomplete", state.reason)
+            is EngineState.Ready -> StatusCard("Linux environment", "Ready", "Alpine ARM64 userspace is installed and the PRoot runtime is available.")
+        }
+
+        if (installing) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+        installMessage?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        StatusCard("AI integrations", "Provider core available", "Provider adapters are being connected to model selection, credentials, and agent workflows.")
+        StatusCard("Project workspace", "ZIP import available", "Import archives into app-private storage and detect common project stacks.")
+    }
 }
 
 @Composable
