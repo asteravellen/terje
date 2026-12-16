@@ -25,7 +25,7 @@ class ProotCommandBuilder(
         require(prootExecutable.isFile && prootExecutable.canExecute()) { "PRoot binary is not installed" }
         require(rootfs.isDirectory) { "Linux root filesystem is not installed" }
         require(command.isNotEmpty() &&
-            command.first().matches(Regex("^[A-Za-z0-9_./+\\\\-]+$")) &&
+            command.first().matches(Regex("^[A-Za-z0-9_./+-]+$")) &&
             !command.first().split('/').contains("..")) {
             "Linux executable must be a safe command name or rootfs-relative path"
         }
