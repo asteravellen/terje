@@ -1,34 +1,35 @@
 # Implementation Status
 
-This file distinguishes committed source from validated product capability.
+This document distinguishes committed source code from a validated end-user capability.
 
-## Source currently present
-- Android application module and Compose shell.
-- Initial dark theme and navigation.
-- Native C++ PTY bridge source and Kotlin JNI wrapper.
-- Terminal session manager source.
-- Bounded process execution primitive.
-- App-private workspace model, ZIP extraction guards, project stack detector.
-- Linux environment interface and SHA-256 bootstrap verifier.
-- Runtime catalog.
-- OpenAI-compatible synchronous chat adapter and provider registry.
-- AI planning-only coordinator.
-- Agent tool registry and approval policy model.
+## Implemented source foundations
+- Android application module, Jetpack Compose entry point, dark theme, and native navigation.
+- Native C++ PTY bridge source, Kotlin JNI wrapper, terminal session manager, and child-process cleanup.
+- Bounded process execution with timeout, output caps, and an explicit child environment.
+- App-private project workspace, ZIP import UI, persistent project metadata, ZIP traversal/size guards, and stack detection.
+- Workspace file service with canonical path boundaries, bounded reads/writes, and symlink escape checks.
+- Linux rootfs manifest model, HTTPS bootstrap downloader, SHA-256 verifier, gzip-tar extraction with traversal guards, and transactional installer.
+- PRoot argument builder and APK package-manager command adapter.
+- Language runtime catalog and runtime inspection primitive.
+- OpenAI-compatible chat-completions adapter, provider registry, and protocol-aware provider catalog metadata.
+- AI planning-only coordinator, tool registry, risk policy, and append-only execution audit log.
 - MCP server/capability data models.
-- Encrypted provider secret store.
-- Unit tests for project detection, archive traversal, tool policy, and bootstrap hashing.
-- GitHub Actions Android build workflow.
+- Loopback-only preview endpoint and port probe.
+- Unit tests for project detection, ZIP extraction, tar extraction, bootstrap hashing, workspace file boundaries, tool approval policy, and preview endpoint validation.
+- GitHub Actions workflow for Android unit tests and debug APK assembly.
 
-## Not yet a completed capability
-- Linux root filesystem download, extraction, configuration, and package manager.
-- A complete interactive terminal emulator UI, shell integration, job control, and PTY device validation.
-- Background process service and process recovery after Android process death.
-- Runtime installation and version switching.
-- ZIP import UI, editor, project explorer, and project setup execution.
-- Local server lifecycle and preview UI.
-- Streaming provider responses, model discovery, provider-specific adapters, token/cost accounting, and fallback.
-- MCP transport/client, discovery, authentication, and permission UI.
-- Agent tool execution loop and approval UI.
-- Physical-device performance, stress, and security validation.
+## Not yet a completed end-user capability
+- A reviewed, pinned Linux bootstrap release and a shipped PRoot executable for each supported ABI.
+- Device-verified rootfs installation and first-boot setup.
+- Interactive terminal emulator UI, terminal escape-sequence rendering, job control, and verified PTY behavior on Android devices.
+- Android foreground service for persistent sessions and process recovery after process death.
+- Runtime installation, package repository selection, runtime version switching, and ABI coverage.
+- Full file explorer/editor UI and project-aware editor operations.
+- Project setup planner that safely installs dependencies and runs stack-specific scripts.
+- Managed local server start/stop/readiness lifecycle and live preview UI.
+- Provider configuration UI, streaming, model discovery, native Anthropic/Gemini adapters, usage/cost accounting, and fallback.
+- MCP transports, initialization, capability discovery, and per-tool consent.
+- Agent execution loop with real tool handlers, approvals, cancellation, and recovery.
+- Physical-device, battery, storage, performance, and long-session stress validation.
 
-Do not move items into the completed list until automated tests and device validation pass.
+A source foundation is not a shipped capability. Do not mark items complete until CI and target-device validation pass.
